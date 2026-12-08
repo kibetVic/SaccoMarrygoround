@@ -1,0 +1,454 @@
+﻿@model SACCOBlockChainSystem.Models.ViewModels.VerifyCodeVm
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/AdminLte/dist/assets/img/Easyblock.png" />
+    <title>Verify Code - EasySacco BlockChain System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-image: url('/images/LoginBackground.png');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+            body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                background: rgba(245, 247, 250, 0.55);
+                z-index: 0;
+                pointer-events: none;
+            }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+        }
+
+        .login-row {
+            display: flex;
+            min-height: 550px;
+        }
+
+        .image-section {
+            flex: 1;
+            background: linear-gradient(145deg, #00AEEF 0%, #164799 100%);
+            padding: 30px 5px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .blockchain-badge {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.7rem;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .security-tagline {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .security-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+
+        .feature-pill {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 1px 8px;
+            color: white;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .feature-pill i {
+                color: #00ff9d;
+                font-size: 0.8rem;
+            }
+
+        .image-wrapper {
+            flex: 1;
+            display: flex;
+            border-radius: 5px;
+            align-items: flex-end;
+            justify-content: center;
+            margin-top: auto;
+            width: 100%;
+            padding: 0;
+        }
+
+            .image-wrapper img {
+                width: 100%;
+                height: auto;
+                border-radius: 5px;
+                max-height: none;
+                object-fit: cover;
+                display: block;
+            }
+
+        .form-section {
+            flex: 1;
+            background: white;
+            padding: 40px;
+            display: flex;
+            border-radius: 5px;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .brand-title {
+            color: #164799;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .brand-subtitle {
+            color: #6c757d;
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+
+            .form-control:focus {
+                border-color: #00AEEF;
+                box-shadow: 0 0 0 0.2rem rgba(0, 174, 239, 0.15);
+            }
+
+        .code-input {
+            font-size: 28px;
+            letter-spacing: 8px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .btn-login {
+            background: linear-gradient(145deg, #00AEEF, #164799);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(0, 174, 239, 0.2);
+            }
+
+            .btn-login:disabled {
+                opacity: 0.75;
+                cursor: not-allowed;
+                transform: none;
+                box-shadow: none;
+            }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            color: #8f9bb3;
+            font-size: 0.8rem;
+        }
+
+        .alert {
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        @@media (max-width: 768px) {
+            .login-row {
+                flex-direction: column;
+                min-height: auto;
+            }
+
+            .image-section {
+                padding: 20px;
+            }
+
+            .form-section {
+                padding: 30px;
+            }
+
+            body {
+                padding: 10px;
+            }
+
+            .code-input {
+                font-size: 20px;
+                letter-spacing: 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-row">
+            <div class="image-section">
+                <div class="blockchain-badge">
+                    <i class="fas fa-link"></i>
+                    <span>Powered by Amtech Reeds Limited</span>
+                </div>
+
+                <div class="security-tagline">
+                    Verify Your Identity
+                </div>
+
+                <div class="security-features">
+                    <span class="feature-pill">
+                        <i class="fas fa-shield-alt"></i> Two-Factor Auth
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-envelope"></i> Email Verification
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-clock"></i> 10-Minute Validity
+                    </span>
+                </div>
+
+                <div class="image-wrapper">
+                    <img src="~/images/AmtechLogo.png" alt="Blockchain Secure Login" />
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h2 class="brand-title">EasySacco MIS</h2>
+                <p class="brand-subtitle">Enter Verification Code</p>
+
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <form asp-action="VerifyCode" method="post" id="verifyCodeForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Email" />
+                    <input type="hidden" asp-for="Username" />
+
+                    @if (!string.IsNullOrEmpty(Model.Username))
+                    {
+                        <div class="alert alert-info py-2">
+                            <i class="fas fa-user-circle me-1"></i>
+                            Resetting account: <strong>@Model.Username</strong>
+                            <span class="text-muted">(<span id="maskedEmail">@Model.Email</span>)</span>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Code" class="form-label fw-semibold">Verification Code</label>
+                        <input asp-for="Code" class="form-control text-center"
+                               maxlength="6" inputmode="numeric" autocomplete="one-time-code" required
+                               style="font-size: 1.4rem; letter-spacing: 6px;" />
+                        <span asp-validation-for="Code" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn-login">
+                        <i class="fas fa-check-circle"></i> Verify Code
+                    </button>
+
+                    <div class="text-center mt-3">
+                        <a asp-action="Login" class="text-decoration-none">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Login
+                        </a>
+                    </div>
+
+                    <div class="footer-note mt-4">
+                        <i class="fas fa-lock me-1"></i>
+                        Protected by blockchain encryption
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+    <script>
+        // ============================================================
+        // SPINNER HELPER — disables the button and shows a spinner
+        // ============================================================
+        function showVerifyCodeSpinner() {
+            $('#verifyCodeBtn').prop('disabled', true);
+            $('#verifyCodeBtnContent').html(
+                '<span class="spinner-border spinner-border-sm me-2" ' +
+                'role="status" aria-hidden="true"></span>Verifying...'
+            );
+        }
+
+        $(document).ready(function () {
+            $('input').on('input', function () {
+                $(this).removeClass('is-invalid');
+            });
+
+            setTimeout(function () {
+                $('.alert').fadeOut('slow');
+            }, 5000);
+
+            // Auto-submit when 6-digit code is entered
+            $('.code-input').on('input', function () {
+                if ($(this).val().length === 6) {
+                    showVerifyCodeSpinner();
+                    $(this).closest('form').submit();
+                }
+            });
+
+            // Normal submit (button click or Enter key) → show spinner
+            $('#verifyCodeForm').on('submit', function () {
+                showVerifyCodeSpinner();
+                return true;
+            });
+
+            // ============================================================
+            // RESEND CODE — calls /Account/ResendResetCode via AJAX
+            // ============================================================
+            $('#resendCodeBtn').on('click', function () {
+                var $btn = $(this);
+                var username = $('#Username').val();
+
+                if (!username) {
+                    showAlert('error', 'Username is missing. Please go back and try again.');
+                    return;
+                }
+
+                $btn.prop('disabled', true)
+                    .html('<i class="fas fa-spinner fa-spin me-1"></i>Sending...');
+
+                $.ajax({
+                    url: '@Url.Action("ResendResetCode", "Account")',
+                    type: 'POST',
+                    data: { username: username },
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            showAlert('success', response.message);
+                            $('#Code').val('').focus();
+                        } else {
+                            showAlert('error', response.message);
+                        }
+                    },
+                    error: function () {
+                        showAlert('error', 'Failed to request a new code. Please try again.');
+                    },
+                    complete: function () {
+                        $btn.prop('disabled', false)
+                            .html('<i class="fas fa-redo me-1"></i>Request New Code');
+                    }
+                });
+            });
+
+            function showAlert(type, message) {
+                $('.alert').remove();
+
+                var alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                var icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+
+                var html =
+                    '<div class="alert ' + alertClass + ' alert-dismissible fade show" role="alert">' +
+                    '<i class="fas ' + icon + ' me-2"></i>' + message +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+                    '</div>';
+
+                $('.form-section').prepend(html);
+
+                setTimeout(function () {
+                    $('.alert').fadeOut('slow', function () { $(this).remove(); });
+                }, type === 'success' ? 4000 : 6000);
+            }
+        });
+
+        // If the user hits Back, re-enable the button.
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                $('#verifyCodeBtn').prop('disabled', false);
+                $('#verifyCodeBtnContent').html(
+                    '<i class="fas fa-check-circle me-2"></i>Verify Code'
+                );
+            }
+        });
+    </script>
+</body>
+</html>

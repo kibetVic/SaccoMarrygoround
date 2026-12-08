@@ -1,0 +1,1000 @@
+﻿@{
+    ViewData["Title"] = "Withdraw Savings / Deposits";
+    var companyCode = ViewBag.CompanyCode as string;
+    var recentWithdrawals = ViewBag.RecentWithdrawals as List<SACCOBlockChainSystem.Models.DTOs.ContributionResponseDTO>
+                          ?? new List<SACCOBlockChainSystem.Models.DTOs.ContributionResponseDTO>();
+}
+
+<div class="container-fluid">
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <strong>Error!</strong> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <strong>Success!</strong> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- MAIN CARD -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="fas fa-hand-holding-usd"></i> Withdraw Savings / Deposits</h4>
+            <a asp-controller="ContributionMvc" asp-action="Index" class="btn btn-light btn-sm">
+                <i class="fas fa-arrow-left"></i> <b>Back to Contributions</b>
+            </a>
+        </div>
+        <div class="card-body">
+
+            <!-- STEP 1 — MEMBER SEARCH -->
+            <div class="card border-primary mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="fas fa-user"></i> Step 1: Select Member</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" id="searchInput" class="form-control"
+                                       autocomplete="off"
+                                       placeholder="Start typing Member No, Name, ID or Phone (min 3 chars)..." />
+                                <button type="button" class="btn btn-primary" id="searchBtn" onclick="searchMembers()">
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="clearSearch()">
+                                    <i class="fas fa-times"></i> Clear
+                                </button>
+                            </div>
+                            <small class="text-muted" id="searchHint">Results appear as you type (minimum 3 characters).</small>
+                        </div>
+                    </div>
+
+                    <div id="searchResults" style="display:none;" class="mt-2">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Select</th>
+                                        <th>Member No</th>
+                                        <th>Full Name</th>
+                                        <th>ID Number</th>
+                                        <th>Phone Number</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="searchResultsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="searchLoading" style="display:none;" class="text-center p-3">
+                        <div class="spinner-border spinner-border-sm text-primary"></div>
+                        <span class="ms-2">Searching...</span>
+                    </div>
+
+                    <div id="selectedMemberCard" style="display:none;" class="mt-2">
+                        <div class="alert alert-success mb-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-check-circle"></i>
+                                    <strong>Selected Member:</strong> <span id="selectedMemberName"></span>
+                                    <br />
+                                    <small>
+                                        <span id="selectedMemberNoDisplay"></span> |
+                                        ID: <span id="selectedMemberIdNo"></span> |
+                                        Phone: <span id="selectedMemberPhone"></span>
+                                    </small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        onclick="clearSelectedMember()">
+                                    <i class="fas fa-trash"></i> Change
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Persistent block banner -->
+                    <div id="blockBanner" class="alert alert-danger mt-2 d-none">
+                        <i class="fas fa-ban"></i>
+                        <strong>Cannot withdraw:</strong>
+                        <span id="blockMessage"></span>
+                    </div>
+
+                    <!-- Withdrawable balances summary -->
+                    <div id="withdrawableSummary" class="mt-2 d-none">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-wallet"></i> Withdrawable Balances
+                                </h6>
+                                <span class="badge bg-light text-dark" id="withdrawableGrandTotalBadge">
+                                    Grand Total: KES 0.00
+                                </span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Share Type</th>
+                                                <th>Code</th>
+                                                <th>Category</th>
+                                                <th class="text-end">Available (KES)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="withdrawableSummaryBody"></tbody>
+                                        <tfoot>
+                                            <tr class="table-info">
+                                                <td colspan="3" class="text-end fw-bold">GRAND TOTAL:</td>
+                                                <td class="text-end fw-bold" id="withdrawableGrandTotal">0.00</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="selectedMemberNo" />
+                    <input type="hidden" id="companyCode" value="@companyCode" />
+                </div>
+            </div>
+
+            <!-- STEP 2 — WITHDRAWAL FORM (always visible) -->
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0"><i class="fas fa-minus-circle"></i> Step 2: Add Withdrawals</h6>
+                </div>
+                <div class="card-body">
+
+                    <div id="memberRequiredHint" class="alert alert-info py-2 mb-3">
+                        <i class="fas fa-info-circle"></i>
+                        Select a member above to enable withdrawal entry.
+                    </div>
+
+                    <fieldset id="withdrawFieldset">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <label class="required">Share Type *</label>
+                                <select id="shareTypeSelect" class="form-select">
+                                    <option value="">-- Select member first --</option>
+                                </select>
+                                <div id="availableBalanceInfo" class="text-muted mt-1" style="font-size:.8rem;"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="required">Amount (KES) *</label>
+                                <input type="number" id="amountInput" step="0.01" min="0.01"
+                                       class="form-control" placeholder="0.00" />
+                                <div id="amountValidation" class="text-danger mt-1" style="font-size:.8rem;"></div>
+                            </div>
+                            <div class="col-md-3">
+                                <label>Payment Method</label>
+                                <select id="paymentMethodSelect" class="form-select">
+                                    <option value="CASH">Cash</option>
+                                    <option value="BANK TRANSFER">Bank Transfer</option>
+                                    <option value="CHEQUE">Cheque</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label>Reference No</label>
+                                <input type="text" id="referenceNoInput" class="form-control" />
+                            </div>
+                            <div class="col-md-3">
+                                <label>Withdrawal Date</label>
+                                <input type="date" id="withdrawalDateInput" class="form-control"
+                                       value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="required">Remarks *</label>
+                                <input type="text" id="remarksInput" class="form-control"
+                                       placeholder="e.g. School fees, Emergency" />
+                                <div id="remarksValidation" class="text-danger mt-1" style="font-size:.8rem;"></div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <button type="button" class="btn btn-primary" onclick="addWithdrawalToList()">
+                                    <i class="fas fa-plus-circle"></i> Add to List
+                                </button>
+                                <button type="button" class="btn btn-warning" onclick="clearWithdrawalForm()">
+                                    <i class="fas fa-eraser"></i> Clear Form
+                                </button>
+                                <span id="itemCountBadge" class="badge bg-secondary ms-2">0 items</span>
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+
+            <!-- STEP 3 — PENDING WITHDRAWAL LIST -->
+            <div class="card border-info mt-3">
+                <div class="card-header bg-info text-white d-flex justify-content-between">
+                    <h6 class="mb-0"><i class="fas fa-list"></i> Pending Withdrawal List</h6>
+                    <span id="totalAmountDisplay" class="badge bg-light text-dark">Total: KES 0.00</span>
+                </div>
+                <div class="card-body">
+                    <div id="emptyListMessage" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-3x"></i>
+                        <p class="mt-2">No withdrawals added yet.</p>
+                    </div>
+                    <div id="withdrawListTable" style="display:none;">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Share Type</th>
+                                        <th class="text-end">Amount</th>
+                                        <th>Payment</th>
+                                        <th>Reference</th>
+                                        <th>Remarks</th>
+                                        <th style="width:150px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="withdrawListBody"></tbody>
+                                <tfoot>
+                                    <tr class="table-info">
+                                        <td colspan="2" class="text-end fw-bold">TOTAL:</td>
+                                        <td class="fw-bold" id="listTotalAmount">0.00</td>
+                                        <td colspan="4"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 4 — SAVE BUTTONS -->
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-danger btn-lg" id="saveAllBtn"
+                        onclick="saveAllWithdrawals()" disabled>
+                    <i class="fas fa-save"></i> Save All (<span id="saveCount">0</span>)
+                </button>
+                <button type="button" class="btn btn-outline-danger" onclick="clearAllWithdrawals()">
+                    <i class="fas fa-trash"></i> Clear All
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                    <i class="fas fa-redo"></i> Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT WITHDRAWALS -->
+    <div class="card">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-history"></i> Recent Withdrawals</h5>
+            <span class="badge bg-light text-dark" id="historyCount">@recentWithdrawals.Count</span>
+        </div>
+        <div class="card-body">
+
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="tableSearchInput" class="form-control"
+                               placeholder="Search by Member No, Name, Receipt No..." autocomplete="off">
+                        <button class="btn btn-outline-secondary" type="button" onclick="clearTableSearch()">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <input type="date" id="fromDateFilter" class="form-control" placeholder="From Date">
+                </div>
+                <div class="col-md-3">
+                    <input type="date" id="toDateFilter" class="form-control" placeholder="To Date">
+                </div>
+                <div class="col-md-2">
+                    <select id="shareTypeFilter" class="form-select">
+                        <option value="all">All Share Types</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                <table class="table table-bordered table-hover" id="withdrawalsTable">
+                    <thead class="table-light sticky-top" style="position: sticky; top: 0; z-index: 1;">
+                        <tr>
+                            <th style="width: 50px;">#</th>
+                            <th style="width: 100px;">Date</th>
+                            <th style="width: 130px;">Member No</th>
+                            <th style="width: 180px;">Member Name</th>
+                            <th style="width: 130px;">Receipt No</th>
+                            <th style="width: 150px;">Share Type</th>
+                            <th style="width: 120px;" class="text-end">Amount</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 90px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="withdrawalsTableBody">
+                        @if (recentWithdrawals.Any())
+                        {
+                            var counter = 1;
+                            foreach (var w in recentWithdrawals)
+                            {
+                                var isWithdrawal = w.Amount < 0 || (w.Remarks ?? "").Contains("WITHDRAWAL", StringComparison.OrdinalIgnoreCase);
+                                <tr data-date="@w.TransactionDate.ToString("yyyy-MM-dd")"
+                                    data-memberno="@w.MemberNo"
+                                    data-membername="@w.MemberName"
+                                    data-receiptno="@w.ReceiptNo"
+                                    data-transactionno="@w.TransactionNo"
+                                    data-sharetype="@w.ShareTypeName"
+                                    data-sharescode="@w.SharesCode"
+                                    data-amount="@w.Amount">
+                                    <td class="row-number">@counter</td>
+                                    <td>@w.TransactionDate.ToString("dd/MM/yyyy")</td>
+                                    <td><strong>@w.MemberNo</strong></td>
+                                    <td class="member-name-cell">@(string.IsNullOrEmpty(w.MemberName) ? w.MemberNo : w.MemberName)</td>
+                                    <td><span class="badge bg-primary">@w.ReceiptNo</span></td>
+                                    <td class="share-type-cell">@w.ShareTypeName</td>
+                                    <td class="text-end amount-cell @(w.Amount < 0 ? "text-danger fw-bold" : "")">
+                                        @w.Amount.ToString("N2")
+                                    </td>
+                                    <td>
+                                        @if (isWithdrawal)
+                                        {
+                                            <span class="badge bg-warning text-dark">Withdrawal</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Contribution</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <a asp-controller="ContributionMvc" asp-action="PrintWithdrawalReceipt"
+                                           asp-route-receiptNo="@w.ReceiptNo"
+                                           class="btn btn-sm btn-info" title="Re-print receipt">
+                                            <i class="fas fa-print"></i> Re-print
+                                        </a>
+                                    </td>
+                                </tr>
+                                counter++;
+                            }
+                        }
+                        else
+                        {
+                            <tr id="noDataRow">
+                                <td colspan="9" class="text-center py-4">
+                                    <i class="fas fa-info-circle fa-2x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No withdrawals recorded yet.</p>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="totalWithdrawalsCount">@recentWithdrawals.Count(w => w.Amount < 0)</h3>
+                            <p class="text-muted mb-0">Withdrawals</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="totalAmountSum" class="text-danger">
+                                @Math.Abs(recentWithdrawals.Where(w => w.Amount < 0).Sum(w => w.Amount)).ToString("N0")
+                            </h3>
+                            <p class="text-muted mb-0">Total Withdrawn (KES)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="blockchainCount">
+                                @recentWithdrawals.Count(w => !string.IsNullOrEmpty(w.BlockchainTxId))
+                            </h3>
+                            <p class="text-muted mb-0">On Blockchain</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="loadingOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+     background:rgba(0,0,0,.5); z-index:9999; text-align:center; padding-top:20%;">
+    <div class="spinner-border text-light" style="width:3rem; height:3rem;"></div>
+    <div class="text-light mt-2">Processing withdrawal...</div>
+</div>
+
+<style>
+    .required:after {
+        content: " *";
+        color: red;
+    }
+
+    .sticky-top {
+        background: white;
+        box-shadow: 0 2px 4px rgba(0,0,0,.1);
+    }
+
+    .table-responsive::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    .table-responsive::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .table-responsive::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 4px;
+    }
+
+        .table-responsive::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+    #searchInput {
+        min-width: 300px;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        let currentMemberNo = null;
+        let selectedMember = null;
+        let withdrawableTypes = [];
+        let selectedType = null;
+        let withdrawalList = [];
+        let nextId = 1;
+
+        let searchDebounceTimer = null;
+        const SEARCH_DEBOUNCE_MS = 300;
+        const MIN_SEARCH_LENGTH = 3;
+
+        $(document).ready(function () {
+            buildShareTypeFilter();
+
+            $('#searchInput').on('input', function () {
+                const term = ($(this).val() || '').trim();
+                clearTimeout(searchDebounceTimer);
+
+                if (term.length < MIN_SEARCH_LENGTH) {
+                    $('#searchResults').hide();
+                    $('#searchResultsBody').empty();
+                    $('#searchLoading').hide();
+                    $('#searchHint').text(`Type at least ${MIN_SEARCH_LENGTH} characters to search.`);
+                    return;
+                }
+
+                $('#searchHint').text('Searching…');
+                searchDebounceTimer = setTimeout(() => searchMembers(), SEARCH_DEBOUNCE_MS);
+            });
+
+            $('#searchInput').on('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(searchDebounceTimer);
+                    searchMembers();
+                }
+            });
+
+            $('#shareTypeSelect').on('change', onTypeChange);
+            $('#amountInput').on('input', validateForm);
+            $('#remarksInput').on('input', validateForm);
+
+            $('#tableSearchInput').on('keyup', filterTable);
+            $('#shareTypeFilter').on('change', filterTable);
+            $('#fromDateFilter, #toDateFilter').on('change', filterTable);
+        });
+
+        // ============================================================
+        // MEMBER SEARCH
+        // ============================================================
+        async function searchMembers() {
+            const term = ($('#searchInput').val() || '').trim();
+            if (term.length < MIN_SEARCH_LENGTH) {
+                $('#searchHint').text(`Type at least ${MIN_SEARCH_LENGTH} characters to search.`);
+                return;
+            }
+
+            const companyCode = ($('#companyCode').val() || '').trim();
+            if (!companyCode) {
+                Swal.fire('Error', 'Company code missing. Please reload the page.', 'error');
+                return;
+            }
+
+            $('#searchLoading').show();
+            $('#searchResults').hide();
+            $('#searchResultsBody').empty();
+
+            try {
+                const url = `/ContributionMvc/SearchMemberAjax?searchTerm=${encodeURIComponent(term)}&companyCode=${encodeURIComponent(companyCode)}`;
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(`Server responded ${res.status}`);
+
+                const data = await res.json();
+
+                if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+                    displaySearchResults(data.data);
+                    $('#searchHint').text(`${data.data.length} member(s) found.`);
+                } else {
+                    $('#searchResultsBody').html(
+                        '<tr><td colspan="5" class="text-center text-danger">No members found</td></tr>'
+                    );
+                    $('#searchResults').show();
+                    $('#searchHint').text('No members found.');
+                }
+            } catch (e) {
+                console.error(e);
+                $('#searchResultsBody').html(
+                    `<tr><td colspan="5" class="text-center text-danger">Search failed: ${escapeHtml(e.message)}</td></tr>`
+                );
+                $('#searchResults').show();
+                $('#searchHint').text('Search failed.');
+            } finally {
+                $('#searchLoading').hide();
+            }
+        }
+
+        function displaySearchResults(members) {
+            const tbody = $('#searchResultsBody').empty();
+            if (!members || !members.length) {
+                tbody.html('<tr><td colspan="5" class="text-center text-muted">No members</td></tr>');
+                $('#searchResults').show();
+                return;
+            }
+
+            members.forEach(m => {
+                const safeMemberNo = escapeHtml(m.memberNo || '');
+                const safeName     = escapeHtml(m.fullName || '');
+                const safeIdno     = escapeHtml(m.idno ?? '');
+                const safePhone    = escapeHtml(m.phoneNo ?? '');
+
+                tbody.append(`
+                    <tr>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-success"
+                                    onclick="selectMember('${safeMemberNo}','${safeName}','${safeIdno}','${safePhone}')">
+                                <i class="fas fa-check"></i> Select
+                            </button>
+                        </td>
+                        <td><strong>${safeMemberNo}</strong></td>
+                        <td>${safeName}</td>
+                        <td>${safeIdno || 'N/A'}</td>
+                        <td>${safePhone || 'N/A'}</td>
+                    </tr>`);
+            });
+
+            $('#searchResults').show();
+        }
+
+        async function selectMember(memberNo, name, idno, phone) {
+            currentMemberNo = memberNo;
+            selectedMember = { memberNo, fullName: name, idno, phone };
+
+            $('#selectedMemberNo').val(memberNo);
+            $('#selectedMemberName').text(name);
+            $('#selectedMemberNoDisplay').text(memberNo);
+            $('#selectedMemberIdNo').text(idno || 'N/A');
+            $('#selectedMemberPhone').text(phone || 'N/A');
+            $('#selectedMemberCard').show();
+            $('#searchResults').hide();
+            $('#searchInput').val('');
+            $('#searchHint').text(`Type at least ${MIN_SEARCH_LENGTH} characters to search.`);
+
+            $('#memberRequiredHint').hide();
+
+            await loadWithdrawableShareTypes(memberNo);
+        }
+
+        function clearSelectedMember() {
+            currentMemberNo = null; selectedMember = null;
+            withdrawableTypes = []; selectedType = null; withdrawalList = [];
+            $('#selectedMemberNo').val('');
+            $('#selectedMemberCard').hide();
+
+            $('#blockBanner').addClass('d-none');
+            $('#blockMessage').text('');
+            $('#withdrawableSummary').addClass('d-none');
+            $('#withdrawableSummaryBody').empty();
+            $('#withdrawableGrandTotal').text('0.00');
+            $('#withdrawableGrandTotalBadge').text('Grand Total: KES 0.00');
+
+            $('#memberRequiredHint').show();
+            $('#shareTypeSelect').empty().append('<option value="">-- Select member first --</option>');
+            clearWithdrawalForm();
+            renderList();
+        }
+
+        function clearSearch() {
+            clearTimeout(searchDebounceTimer);
+            $('#searchInput').val('');
+            $('#searchResults').hide();
+            $('#searchResultsBody').empty();
+            $('#searchHint').text(`Type at least ${MIN_SEARCH_LENGTH} characters to search.`);
+        }
+
+        // ============================================================
+        // WITHDRAWABLE SHARE TYPES + SUMMARY + BLOCKING
+        // ============================================================
+        async function loadWithdrawableShareTypes(memberNo) {
+            const sel = $('#shareTypeSelect').empty().append('<option value="">-- Select --</option>');
+            $('#availableBalanceInfo').empty();
+            selectedType = null;
+
+            $('#blockBanner').addClass('d-none');
+            $('#blockMessage').text('');
+            $('#withdrawableSummary').addClass('d-none');
+            $('#withdrawableSummaryBody').empty();
+            $('#withdrawableGrandTotal').text('0.00');
+            $('#withdrawableGrandTotalBadge').text('Grand Total: KES 0.00');
+
+            try {
+                const res = await fetch(`/ContributionMvc/GetWithdrawableShareTypes?memberNo=${encodeURIComponent(memberNo)}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    $('#blockMessage').text(data.message ?? 'Withdrawal is not allowed for this member.');
+                    $('#blockBanner').removeClass('d-none');
+                    withdrawableTypes = [];
+                    return;
+                }
+
+                withdrawableTypes = data.data || [];
+                const withdrawable = withdrawableTypes.filter(t => t.isWithdrawable !== false);
+
+                if (!withdrawable.length) {
+                    $('#blockMessage').text('No withdrawable balances found for this member.');
+                    $('#blockBanner').removeClass('d-none');
+                    return;
+                }
+
+                withdrawable.forEach(t => {
+                    sel.append(`<option value="${t.sharesCode}"
+                        data-balance="${t.availableBalance}"
+                        data-name="${escapeHtml(t.sharesType)}">
+                        ${escapeHtml(t.sharesType)} (${t.sharesCode}) — ${formatCurrency(t.availableBalance)}
+                    </option>`);
+                });
+
+                const body = $('#withdrawableSummaryBody').empty();
+                let grandTotal = 0;
+
+                withdrawable.forEach(t => {
+                    grandTotal += (parseFloat(t.availableBalance) || 0);
+                    body.append(`
+                        <tr>
+                            <td>${escapeHtml(t.sharesType ?? '')}</td>
+                            <td><span class="badge bg-secondary">${escapeHtml(t.sharesCode ?? '')}</span></td>
+                            <td>${escapeHtml(t.category ?? '')}</td>
+                            <td class="text-end fw-bold">${formatCurrency(t.availableBalance)}</td>
+                        </tr>
+                    `);
+                });
+
+                $('#withdrawableGrandTotal').text(grandTotal.toFixed(2));
+                $('#withdrawableGrandTotalBadge').text(`Grand Total: ${formatCurrency(grandTotal)}`);
+                $('#withdrawableSummary').removeClass('d-none');
+
+            } catch (e) {
+                console.error(e);
+                $('#blockMessage').text('Could not load withdrawable share types: ' + e.message);
+                $('#blockBanner').removeClass('d-none');
+            }
+        }
+
+        function onTypeChange() {
+            const opt = $('#shareTypeSelect').find('option:selected');
+            const balance = parseFloat(opt.data('balance') ?? 0);
+            selectedType = opt.val() ? {
+                code: opt.val(),
+                name: opt.data('name'),
+                balance: balance
+            } : null;
+
+            if (selectedType) {
+                $('#availableBalanceInfo').html(`<i class="fas fa-wallet"></i> Available: <strong>${formatCurrency(balance)}</strong>`);
+            } else {
+                $('#availableBalanceInfo').html('');
+            }
+            validateForm();
+        }
+
+        function validateForm() {
+            const amount = parseFloat($('#amountInput').val());
+            const remarks = $('#remarksInput').val().trim();
+            const err = $('#amountValidation').empty();
+            const rmk = $('#remarksValidation').empty();
+
+            if (!selectedType) { err.text('Select share type'); return false; }
+            if (isNaN(amount) || amount <= 0) { err.text('Enter a valid amount'); return false; }
+            if (amount > selectedType.balance) { err.text('Exceeds available balance'); return false; }
+            if (!remarks) { rmk.text('Remarks is required'); return false; }
+
+            return true;
+        }
+
+        function addWithdrawalToList() {
+            if (!currentMemberNo) {
+                Swal.fire('Info', 'Please select a member first (Step 1).', 'info');
+                return;
+            }
+            if (!validateForm()) { Swal.fire('Validation', 'Please fix errors first', 'error'); return; }
+
+            withdrawalList.push({
+                id: nextId++,
+                shareType: selectedType.code,
+                shareTypeName: selectedType.name,
+                balance: selectedType.balance,
+                amount: parseFloat($('#amountInput').val()),
+                paymentMethod: $('#paymentMethodSelect').val(),
+                referenceNo: $('#referenceNoInput').val().trim(),
+                remarks: $('#remarksInput').val().trim(),
+                withdrawalDate: $('#withdrawalDateInput').val()
+            });
+
+            renderList();
+            clearWithdrawalForm();
+        }
+
+        function renderList() {
+            const tbody = $('#withdrawListBody').empty();
+            if (withdrawalList.length === 0) {
+                $('#withdrawListTable').hide();
+                $('#emptyListMessage').show();
+                $('#itemCountBadge').text('0 items');
+                $('#saveAllBtn').prop('disabled', true);
+                $('#saveCount').text('0');
+                $('#listTotalAmount').text('0.00');
+                $('#totalAmountDisplay').text('Total: KES 0.00');
+                return;
+            }
+
+            $('#withdrawListTable').show();
+            $('#emptyListMessage').hide();
+            $('#itemCountBadge').text(`${withdrawalList.length} items`);
+            $('#saveAllBtn').prop('disabled', false);
+            $('#saveCount').text(withdrawalList.length);
+
+            let total = 0;
+            withdrawalList.forEach((w, i) => {
+                total += w.amount;
+                tbody.append(`
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td><strong>${escapeHtml(w.shareTypeName)}</strong></td>
+                        <td class="text-end">${formatCurrency(w.amount)}</td>
+                        <td>${escapeHtml(w.paymentMethod)}</td>
+                        <td>${escapeHtml(w.referenceNo || '-')}</td>
+                        <td>${escapeHtml(w.remarks)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="removeItem(${w.id})"><i class="fas fa-trash"></i></button>
+                            <button class="btn btn-sm btn-warning" onclick="editItem(${w.id})"><i class="fas fa-edit"></i></button>
+                        </td>
+                    </tr>`);
+            });
+            $('#listTotalAmount').text(total.toFixed(2));
+            $('#totalAmountDisplay').text(`Total: ${formatCurrency(total)}`);
+        }
+
+        function removeItem(id) {
+            withdrawalList = withdrawalList.filter(w => w.id !== id);
+            renderList();
+        }
+
+        function editItem(id) {
+            const w = withdrawalList.find(x => x.id === id);
+            if (!w) return;
+            $('#shareTypeSelect').val(w.shareType).trigger('change');
+            $('#amountInput').val(w.amount);
+            $('#paymentMethodSelect').val(w.paymentMethod);
+            $('#referenceNoInput').val(w.referenceNo);
+            $('#remarksInput').val(w.remarks);
+            $('#withdrawalDateInput').val(w.withdrawalDate);
+            withdrawalList = withdrawalList.filter(x => x.id !== id);
+            renderList();
+        }
+
+        function clearWithdrawalForm() {
+            $('#shareTypeSelect').val('').trigger('change');
+            $('#amountInput').val('');
+            $('#paymentMethodSelect').val('CASH');
+            $('#referenceNoInput').val('');
+            $('#remarksInput').val('');
+            $('#amountValidation').empty();
+            $('#remarksValidation').empty();
+            $('#availableBalanceInfo').empty();
+            selectedType = null;
+        }
+
+        function clearAllWithdrawals() {
+            if (withdrawalList.length === 0) return;
+            Swal.fire({
+                title: 'Clear all?', icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Yes'
+            }).then(r => { if (r.isConfirmed) { withdrawalList = []; renderList(); } });
+        }
+
+        function resetForm() {
+            clearSelectedMember();
+            clearSearch();
+            clearAllWithdrawals();
+            clearWithdrawalForm();
+            $('#withdrawalDateInput').val(new Date().toISOString().split('T')[0]);
+            Swal.fire('Reset', 'Form has been reset', 'info');
+        }
+
+        // ============================================================
+        // SAVE ALL
+        // ============================================================
+        async function saveAllWithdrawals() {
+            if (!currentMemberNo) {
+                Swal.fire('Info', 'Please select a member first (Step 1).', 'info');
+                return;
+            }
+            if (withdrawalList.length === 0) return;
+
+            const total = withdrawalList.reduce((s, w) => s + w.amount, 0);
+            const ok = await Swal.fire({
+                title: 'Save All Withdrawals?',
+                html: `<p>You are about to withdraw <strong>${formatCurrency(total)}</strong> across ${withdrawalList.length} item(s).</p>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Withdraw',
+                confirmButtonColor: '#dc3545'
+            });
+            if (!ok.isConfirmed) return;
+
+            $('#loadingOverlay').fadeIn(200);
+
+            try {
+                const payload = {
+                    MemberNo: currentMemberNo,
+                    CompanyCode: $('#companyCode').val(),
+                    CreatedBy: '@User.Identity?.Name',
+                    Withdrawals: withdrawalList.map(w => ({
+                        SharesCode: w.shareType,
+                        Amount: w.amount,
+                        PaymentMethod: w.paymentMethod,
+                        ReferenceNo: w.referenceNo,
+                        Remarks: w.remarks,
+                        WithdrawalDate: w.withdrawalDate || new Date().toISOString().split('T')[0]
+                    }))
+                };
+
+                const res = await fetch('/ContributionMvc/WithdrawFromShareType', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await res.json();
+                $('#loadingOverlay').fadeOut(200);
+
+                if (result.success) {
+                    let html = `<p>Withdrew <strong>${formatCurrency(result.totalWithdrawn)}</strong>.</p><ul>`;
+                    result.items.forEach(i => {
+                        html += `<li>${escapeHtml(i.sharesType)} — ${formatCurrency(i.amount)}
+                                 (Receipt: <code>${i.receiptNo}</code>, Remaining: ${formatCurrency(i.remainingBalance)})</li>`;
+                    });
+                    html += '</ul>';
+
+                    const printUrl = result.printUrl || result.PrintUrl;
+
+                    Swal.fire({
+                        title: 'Success!',
+                        html,
+                        icon: 'success',
+                        confirmButtonText: 'OK'
+                    }).then(() => {
+                        if (printUrl) {
+                            window.location.href = printUrl;
+                        } else {
+                            location.reload();
+                        }
+                    });
+                } else {
+                    Swal.fire('Failed', result.message ?? 'Withdrawal failed', 'error');
+                }
+            } catch (e) {
+                $('#loadingOverlay').fadeOut(200);
+                Swal.fire('Error', e.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // HISTORY FILTERS
+        // ============================================================
+        function filterTable() {
+            const searchTerm = ($('#tableSearchInput').val() || '').toLowerCase().trim();
+            const shareTypeFilter = $('#shareTypeFilter').val();
+            const fromDate = $('#fromDateFilter').val();
+            const toDate = $('#toDateFilter').val();
+            let visibleCount = 0;
+            let totalAmount = 0;
+            let withdrawalsCount = 0;
+
+            $('#withdrawalsTableBody tr').each(function () {
+                const row = $(this);
+                if (row.attr('id') === 'noDataRow') return;
+
+                const date       = row.attr('data-date') || '';
+                const memberNo   = (row.attr('data-memberno') || '').toLowerCase();
+                const memberName = (row.attr('data-membername') || '').toLowerCase();
+                const receiptNo  = (row.attr('data-receiptno') || '').toLowerCase();
+                const transNo    = (row.attr('data-transactionno') || '').toLowerCase();
+                const shareType  = (row.attr('data-sharetype') || '').toLowerCase();
+                const sharesCode = row.attr('data-sharescode') || '';
+                const amount     = parseFloat(row.attr('data-amount')) || 0;
+
+                const matchesSearch = searchTerm === '' ||
+                    memberNo.includes(searchTerm) ||
+                    memberName.includes(searchTerm) ||
+                    receiptNo.includes(searchTerm) ||
+                    transNo.includes(searchTerm) ||
+                    shareType.includes(searchTerm);
+
+                const matchesShareType = shareTypeFilter === 'all' || sharesCode === shareTypeFilter;
+
+                let matchesDate = true;
+                if (fromDate && date < fromDate) matchesDate = false;
+                if (toDate && date > toDate) matchesDate = false;
+
+                if (matchesSearch && matchesShareType && matchesDate) {
+                    row.show();
+                    visibleCount++;
+                    if (amount < 0) { totalAmount += Math.abs(amount); withdrawalsCount++; }
+                } else {
+                    row.hide();
+                }
+            });
+
+            $('#totalWithdrawalsCount').text(withdrawalsCount);
+            $('#totalAmountSum').text(totalAmount.toLocaleString());
+            $('#historyCount').text(visibleCount);
+        }
+
+        function clearTableSearch() {
+            $('#tableSearchInput').val('');
+            $('#shareTypeFilter').val('all');
+            $('#fromDateFilter').val('');
+            $('#toDateFilter').val('');
+            filterTable();
+        }
+
+        function buildShareTypeFilter() {
+            const seen = new Set();
+            $('#withdrawalsTableBody tr').each(function () {
+                const code = $(this).attr('data-sharescode');
+                const name = $(this).attr('data-sharetype');
+                if (!code || seen.has(code)) return;
+                seen.add(code);
+                $('#shareTypeFilter').append(`<option value="${code}">${escapeHtml(name || code)}</option>`);
+            });
+        }
+
+        function formatCurrency(a) {
+            return 'KES ' + Number(a || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(t) {
+            if (!t) return '';
+            const d = document.createElement('div');
+            d.textContent = t;
+            return d.innerHTML;
+        }
+    </script>
+}

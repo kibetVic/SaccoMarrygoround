@@ -1,0 +1,641 @@
+﻿@using System.Security.Claims
+@model SACCOBlockChainSystem.Models.ViewModels.SingleCIGReportViewModel
+@{
+    ViewData["Title"] = "Single CIG Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var hasData = Model != null && Model.HasData;
+    var startDate = Model?.StartDate ?? DateTime.Now.AddMonths(-1);
+    var endDate = Model?.EndDate ?? DateTime.Now;
+    var companyName = Model?.CompanyName ?? "";
+    var printedBy = User.Identity?.Name ?? "System";
+    var message = ViewBag.Message as string;
+}
+
+<style media="print">
+    .app-sidebar, .app-header, .main-footer, .sidebar-wrapper, .navbar,
+    .breadcrumb, .footer, [data-lte-toggle="sidebar"], .brand-link,
+    .sidebar-footer, .no-print {
+        display: none !important;
+    }
+
+    .app-main, .app-content, .content-wrapper, .main-content {
+        margin-left: 0 !important;
+        padding: 20px !important;
+        width: 100% !important;
+    }
+
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .card-header {
+        background-color: #007bff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+        .table th {
+            background-color: #f2f2f2 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+    .btn, .export-buttons, #exportExcelBtn, #exportPdfBtn {
+        display: none !important;
+    }
+
+    body {
+        background: white !important;
+        font-size: 10pt;
+    }
+</style>
+
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3 class="card-title"><i class="fas fa-users me-2"></i>Single CIG Report</h3>
+    </div>
+
+    <div class="card-body">
+        <!-- ================================================== -->
+        <!-- FILTERS -->
+        <!-- ================================================== -->
+        <div class="row mb-4 no-print">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filters</h5>
+                    </div>
+                    <div class="card-body">
+                        <form asp-action="GenerateSingleCIGReport" method="post" id="reportForm">
+                            <div class="row mb-3">
+                                <!-- CIG Search -->
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Search CIG *</label>
+                                    <div class="input-group">
+                                        <input type="text" id="cigSearchInput" class="form-control"
+                                               placeholder="Type CIG Code, Name or Chairperson..." autocomplete="off" />
+                                        <button type="button" class="btn btn-primary" onclick="searchCIGs()">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                        <button type="button" class="btn btn-secondary" onclick="clearCIGSearch()">
+                                            <i class="fas fa-times"></i> Clear
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">Enter at least 2 characters</small>
+
+                                    <!-- Search results -->
+                                    <div id="cigSearchResults" style="display:none;" class="mt-2">
+                                        <div class="table-responsive">
+                                            <table class="table table-bordered table-hover table-sm">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>Select</th>
+                                                        <th>CIG Code</th>
+                                                        <th>CIG Name</th>
+                                                        <th>Chairperson</th>
+                                                        <th>Phone</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="cigSearchResultsBody"></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Selected CIG -->
+                                    <div id="selectedCIGCard" style="display:none;" class="mt-2">
+                                        <div class="alert alert-success">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <i class="fas fa-check-circle"></i>
+                                                    <strong>Selected CIG:</strong>
+                                                    <span id="selectedCIGName"></span>
+                                                    <br />
+                                                    <small>
+                                                        <span id="selectedCIGCodeDisplay"></span> |
+                                                        Chairperson: <span id="selectedCIGChairperson"></span> |
+                                                        Phone: <span id="selectedCIGPhone"></span>
+                                                    </small>
+                                                </div>
+                                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                                        onclick="clearSelectedCIG()">
+                                                    <i class="fas fa-trash"></i> Change
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <input type="hidden" id="selectedCIGCode" name="cigCode" required />
+                                </div>
+
+                                <!-- Dates -->
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">Start Date</label>
+                                    <input type="date" name="startDate" id="startDate" class="form-control"
+                                           value="@startDate.ToString("yyyy-MM-dd")" required />
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold">End Date</label>
+                                    <input type="date" name="endDate" id="endDate" class="form-control"
+                                           value="@endDate.ToString("yyyy-MM-dd")" required />
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-search me-1"></i>Generate
+                                    </button>
+
+                                    @if (hasData)
+                                    {
+                                        <button type="button" class="btn btn-success ms-2"
+                                                onclick="exportExcel(event, this)">
+                                            <i class="fas fa-file-excel me-1"></i>Export to Excel
+                                        </button>
+                                        <button type="button" class="btn btn-danger ms-2"
+                                                onclick="exportPdf(event, this)">
+                                            <i class="fas fa-file-pdf me-1"></i>Export to PDF
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Hidden export forms -->
+                        <form asp-action="ExportSingleCIGToExcel" method="post" id="excelForm" style="display:none;">
+                            <input type="hidden" name="startDate" id="excelStartDate" />
+                            <input type="hidden" name="endDate" id="excelEndDate" />
+                            <input type="hidden" name="cigCode" id="excelCigCode" />
+                        </form>
+                        <form asp-action="ExportSingleCIGToPdf" method="post" id="pdfForm" style="display:none;">
+                            <input type="hidden" name="startDate" id="pdfStartDate" />
+                            <input type="hidden" name="endDate" id="pdfEndDate" />
+                            <input type="hidden" name="cigCode" id="pdfCigCode" />
+                        </form>
+
+                        <!-- Persistent values from the last generated report (survives the postback) -->
+                        @if (hasData)
+                        {
+                            <input type="hidden" id="renderedCigCode" value="@Model.CIGCode" />
+                            <input type="hidden" id="renderedStartDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" id="renderedEndDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+                            <input type="hidden" id="renderedCigName" value="@Model.CIGName" />
+                            <input type="hidden" id="renderedChairperson" value="@Model.Chairperson" />
+                            <input type="hidden" id="renderedContactPhone" value="@Model.ContactPhone" />
+                        }
+                        else
+                        {
+                            <input type="hidden" id="renderedCigCode" value="" />
+                            <input type="hidden" id="renderedStartDate" value="" />
+                            <input type="hidden" id="renderedEndDate" value="" />
+                            <input type="hidden" id="renderedCigName" value="" />
+                            <input type="hidden" id="renderedChairperson" value="" />
+                            <input type="hidden" id="renderedContactPhone" value="" />
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(message))
+        {
+            <div class="alert alert-warning text-center">
+                <i class="fas fa-exclamation-triangle me-2"></i>@message
+            </div>
+        }
+
+        @if (hasData)
+        {
+            <!-- ================================================== -->
+            <!-- REPORT CONTENT -->
+            <!-- ================================================== -->
+            <div class="text-center mb-4">
+                <h2 class="display-6 fw-bold">@companyName.ToUpper()</h2>
+                <p class="text-muted">Printed By: @printedBy On: @DateTime.Now.ToString("dd-MMM-yyyy HH:mm")</p>
+                <h4 class="text-muted">@Model.CIGName (@Model.CIGCode)</h4>
+                <p class="text-muted">Period: @Model.StartDate.ToString("dd/MM/yyyy") - @Model.EndDate.ToString("dd/MM/yyyy")</p>
+                <hr class="my-3" />
+            </div>
+
+            <!-- Stat cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="small-box bg-info">
+                        <div class="inner"><h3>@Model.TotalMembers</h3><p>TOTAL MEMBERS</p></div>
+                        <div class="icon"><i class="fas fa-users"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-primary">
+                        <div class="inner"><h3>@Model.MaleCount</h3><p>MALE</p></div>
+                        <div class="icon"><i class="fas fa-male"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-danger">
+                        <div class="inner"><h3>@Model.FemaleCount</h3><p>FEMALE</p></div>
+                        <div class="icon"><i class="fas fa-female"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-warning">
+                        <div class="inner"><h3>@Model.YouthCount</h3><p>YOUTH (18-35)</p></div>
+                        <div class="icon"><i class="fas fa-child"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="small-box bg-secondary">
+                        <div class="inner"><h3>@Model.TotalShareCapital.ToString("N2")</h3><p>SHARE CAPITAL</p></div>
+                        <div class="icon"><i class="fas fa-chart-line"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-dark">
+                        <div class="inner"><h3>@Model.TotalShareDeposits.ToString("N2")</h3><p>SAVINGS</p></div>
+                        <div class="icon"><i class="fas fa-piggy-bank"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-info">
+                        <div class="inner"><h3>@Model.TotalRegFee.ToString("N2")</h3><p>REG FEE</p></div>
+                        <div class="icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small-box bg-danger">
+                        <div class="inner"><h3>@Model.TotalLoans.ToString("N2")</h3><p>LOANS</p></div>
+                        <div class="icon"><i class="fas fa-hand-holding-usd"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CIG info bar -->
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">
+                            <i class="fas fa-layer-group me-2"></i>@Model.CIGName
+                            <small class="text-muted ms-2">(@Model.CIGCode)</small>
+                        </h4>
+                        <span class="badge bg-primary">Members: @Model.TotalMembers</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">
+                        <strong>Chairperson:</strong> @Model.Chairperson &nbsp;|&nbsp;
+                        <strong>Phone:</strong> @Model.ContactPhone &nbsp;|&nbsp;
+                        <strong>Email:</strong> @Model.ContactEmail
+                    </p>
+                </div>
+            </div>
+
+            <!-- Members table -->
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped table-hover">
+                    <thead class="bg-light">
+                        <tr>
+                            <th>#</th>
+                            <th>MemberNo</th>
+                            <th>Names</th>
+                            <th>Sex</th>
+                            <th>PhoneNo</th>
+                            <th>IDNo</th>
+                            <th>Age</th>
+                            <th class="text-end">Share Capital</th>
+                            <th class="text-end">Savings</th>
+                            <th class="text-end">Reg Fee</th>
+                            <th class="text-end">Loans</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int counter = 1;
+                        }
+                        @foreach (var m in Model.Members)
+                        {
+                            <tr>
+                                <td class="text-center">@counter</td>
+                                <td>@m.MemberNo</td>
+                                <td>@m.Names</td>
+                                <td>
+                                    @if (m.Sex?.ToUpper() == "MALE" || m.Sex?.ToUpper() == "M")
+                                    {
+                                        <span class="badge bg-primary">MALE</span>
+                                    }
+                                    else if (m.Sex?.ToUpper() == "FEMALE" || m.Sex?.ToUpper() == "F")
+                                    {
+                                        <span class="badge bg-danger">FEMALE</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@m.Sex</span>
+                                    }
+                                </td>
+                                <td>@m.PhoneNo</td>
+                                <td>@m.IDNo</td>
+                                <td>
+                                    @if (m.Age.HasValue)
+                                    {
+                                        @m.Age
+                                        if (m.Age >= 18 && m.Age <= 35)
+                                        {
+                                            <span class="badge bg-warning ms-1">Youth</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                                <td class="text-end">@m.ShareCapital.ToString("N2")</td>
+                                <td class="text-end">@m.ShareDeposits.ToString("N2")</td>
+                                <td class="text-end">@m.RegFee.ToString("N2")</td>
+                                <td class="text-end text-primary fw-bold">@m.LoanAmt.ToString("N2")</td>
+                            </tr>
+                            counter++;
+                        }
+                    </tbody>
+                    <tfoot class="bg-light fw-bold">
+                        <tr>
+                            <td colspan="7" class="text-end">GRAND TOTAL</td>
+                            <td class="text-end">@Model.TotalShareCapital.ToString("N2")</td>
+                            <td class="text-end">@Model.TotalShareDeposits.ToString("N2")</td>
+                            <td class="text-end">@Model.TotalRegFee.ToString("N2")</td>
+                            <td class="text-end">@Model.TotalLoans.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="small text-muted text-center">
+                        <i class="fas fa-info-circle"></i>
+                        Report Generated By: @printedBy on @DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss")<br />
+                        Period: @Model.StartDate.ToString("dd/MM/yyyy") - @Model.EndDate.ToString("dd/MM/yyyy")<br />
+                        Company: @companyName
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info text-center py-5">
+                <i class="fas fa-chart-bar fa-3x mb-3"></i>
+                <h5>No Data Yet</h5>
+                <p>Search a CIG, pick a date range and click Generate to view the report.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .small-box {
+        border-radius: 0.25rem;
+        box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2);
+        display: block;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+        .small-box .inner {
+            padding: 10px;
+        }
+
+        .small-box .icon {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            color: rgba(0,0,0,0.15);
+            font-size: 70px;
+        }
+
+        .small-box h3 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+            color: white;
+        }
+
+        .small-box p {
+            font-size: 0.85rem;
+            margin-bottom: 0;
+            color: white;
+        }
+
+    .bg-info {
+        background-color: #17a2b8 !important;
+        color: white;
+    }
+
+    .bg-success {
+        background-color: #28a745 !important;
+        color: white;
+    }
+
+    .bg-primary {
+        background-color: #007bff !important;
+        color: white;
+    }
+
+    .bg-danger {
+        background-color: #dc3545 !important;
+        color: white;
+    }
+
+    .bg-warning {
+        background-color: #ffc107 !important;
+        color: #212529;
+    }
+
+    .bg-secondary {
+        background-color: #6c757d !important;
+        color: white;
+    }
+
+    .bg-dark {
+        background-color: #343a40 !important;
+        color: white;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // ------------------------------------------------------------
+        // Server-provided values, safely serialized as JSON.
+        // Using Json.Serialize avoids breaking the JS when a value
+        // contains quotes or apostrophes (e.g. "Njoroge's Group").
+        // ------------------------------------------------------------
+        const serverCigCode      = @Html.Raw(Json.Serialize(Model?.CIGCode ?? ""));
+        const serverCigName      = @Html.Raw(Json.Serialize(Model?.CIGName ?? ""));
+        const serverChairperson  = @Html.Raw(Json.Serialize(Model?.Chairperson ?? ""));
+        const serverContactPhone = @Html.Raw(Json.Serialize(Model?.ContactPhone ?? ""));
+
+        let selectedCIGCode = null;
+
+        // ------------------------------------------------------------
+        // Initialize: seed "Selected CIG" from any rendered report so
+        // it survives the postback. Also bind Enter-to-search.
+        // ------------------------------------------------------------
+        $(document).ready(function () {
+            var renderedCode = $('#renderedCigCode').val();
+            if (renderedCode) {
+                selectedCIGCode = renderedCode;
+                $('#selectedCIGCode').val(renderedCode);
+                $('#selectedCIGName').text(serverCigName || '');
+                $('#selectedCIGCodeDisplay').text(serverCigCode || '');
+                $('#selectedCIGChairperson').text(serverChairperson || 'N/A');
+                $('#selectedCIGPhone').text(serverContactPhone || 'N/A');
+                $('#selectedCIGCard').show();
+            }
+
+            $('#cigSearchInput').on('keypress', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); searchCIGs(); }
+            });
+        });
+
+        // ------------------------------------------------------------
+        // Search CIGs
+        // ------------------------------------------------------------
+        async function searchCIGs() {
+            const term = $('#cigSearchInput').val().trim();
+            if (term.length < 2) {
+                Swal.fire('Warning', 'Enter at least 2 characters to search', 'warning');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/GIGReport/SearchCIGs?searchTerm=${encodeURIComponent(term)}`);
+                const data = await res.json();
+                const tbody = $('#cigSearchResultsBody').empty();
+
+                if (data.success && data.data && data.data.length > 0) {
+                    data.data.forEach(c => {
+                        tbody.append(`
+                            <tr>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-success"
+                                            onclick="selectCIG('${escapeHtml(c.gigCode)}', '${escapeHtml(c.gigName)}', '${escapeHtml(c.chairperson || '')}', '${escapeHtml(c.contactPhone || '')}')">
+                                        <i class="fas fa-check"></i> Select
+                                    </button>
+                                </td>
+                                <td><strong>${escapeHtml(c.gigCode)}</strong></td>
+                                <td>${escapeHtml(c.gigName)}</td>
+                                <td>${escapeHtml(c.chairperson || '-')}</td>
+                                <td>${escapeHtml(c.contactPhone || '-')}</td>
+                            </tr>
+                        `);
+                    });
+                    $('#cigSearchResults').show();
+                } else {
+                    tbody.append('<tr><td colspan="5" class="text-center text-danger">No CIGs found</td></tr>');
+                    $('#cigSearchResults').show();
+                }
+            } catch (err) {
+                console.error(err);
+                Swal.fire('Error', 'Error searching CIGs', 'error');
+            }
+        }
+
+        function selectCIG(code, name, chairperson, phone) {
+            selectedCIGCode = code;
+            $('#selectedCIGCode').val(code);
+            $('#selectedCIGName').text(name);
+            $('#selectedCIGCodeDisplay').text(code);
+            $('#selectedCIGChairperson').text(chairperson || 'N/A');
+            $('#selectedCIGPhone').text(phone || 'N/A');
+
+            $('#selectedCIGCard').show();
+            $('#cigSearchResults').hide();
+            $('#cigSearchInput').val('');
+            Swal.fire('Success', 'CIG selected', 'success');
+        }
+
+        function clearSelectedCIG() {
+            selectedCIGCode = null;
+            $('#selectedCIGCode').val('');
+            $('#selectedCIGCard').hide();
+        }
+
+        function clearCIGSearch() {
+            $('#cigSearchInput').val('');
+            $('#cigSearchResults').hide();
+            $('#cigSearchResultsBody').empty();
+        }
+
+        // ------------------------------------------------------------
+        // Exports
+        //
+        // The CIG code, start date and end date are taken from the
+        // rendered report first (hidden inputs), falling back to the
+        // search-selected values only if the report has not been run.
+        // This means exports work immediately after "Generate" without
+        // needing to re-select the CIG.
+        // ------------------------------------------------------------
+        function exportExcel(evt, btn) {
+            var cigCode   = $('#renderedCigCode').val()   || selectedCIGCode;
+            var startDate = $('#renderedStartDate').val() || $('#startDate').val();
+            var endDate   = $('#renderedEndDate').val()   || $('#endDate').val();
+
+            if (!cigCode) {
+                Swal.fire('Warning', 'Select a CIG and click Generate first.', 'warning');
+                return;
+            }
+
+            $('#excelStartDate').val(startDate);
+            $('#excelEndDate').val(endDate);
+            $('#excelCigCode').val(cigCode);
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Exporting...';
+            }
+
+            $('#excelForm').submit();
+        }
+
+        function exportPdf(evt, btn) {
+            var cigCode   = $('#renderedCigCode').val()   || selectedCIGCode;
+            var startDate = $('#renderedStartDate').val() || $('#startDate').val();
+            var endDate   = $('#renderedEndDate').val()   || $('#endDate').val();
+
+            if (!cigCode) {
+                Swal.fire('Warning', 'Select a CIG and click Generate first.', 'warning');
+                return;
+            }
+
+            $('#pdfStartDate').val(startDate);
+            $('#pdfEndDate').val(endDate);
+            $('#pdfCigCode').val(cigCode);
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Exporting...';
+            }
+
+            $('#pdfForm').submit();
+        }
+
+        // ------------------------------------------------------------
+        // Helper
+        // ------------------------------------------------------------
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML.replace(/'/g, "\\'");
+        }
+    </script>
+}

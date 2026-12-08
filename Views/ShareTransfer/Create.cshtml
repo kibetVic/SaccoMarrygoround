@@ -1,0 +1,579 @@
+﻿@model SACCOBlockChainSystem.Models.DTOs.ShareTransferDTO
+@{
+    ViewData["Title"] = "New Share Transfer";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var shareTypes = ViewBag.ShareTypes as List<SACCOBlockChainSystem.Models.Sharetype>
+                     ?? new List<SACCOBlockChainSystem.Models.Sharetype>();
+    var companyCode = ViewBag.CompanyCode as string ?? "";
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center">
+                <a asp-action="Index" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                <h2 class="page-title mb-0">
+                    <i class="bi bi-arrow-left-right me-2"></i>New Share Transfer
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="Create" method="post" id="transferForm">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:none"></div>
+
+        <input type="hidden" id="companyCode" value="@companyCode" />
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">Transfer Details</h5>
+                    </div>
+                    <div class="card-body">
+
+                        <!-- ================================================== -->
+                        <!-- TRANSFEROR -->
+                        <!-- ================================================== -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="bi bi-person-x me-2"></i>Transferor (Seller)</h6>
+                            </div>
+                            <div class="card-body">
+
+                                <div class="input-group">
+                                    <input type="text" id="transferorSearchInput" class="form-control"
+                                           placeholder="Search by Member No, Name, ID, or Phone (min 3 chars)" autocomplete="off" />
+                                    <button type="button" class="btn btn-primary" onclick="searchMembers('transferor')">
+                                        <i class="bi bi-search"></i> Search
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="clearTransferor()">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+
+                                <div id="transferorLoading" style="display:none;" class="text-center p-2 mt-2">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <small>Searching...</small>
+                                </div>
+
+                                <div id="transferorSearchResults" style="display:none;" class="mt-2">
+                                    <div class="table-responsive" style="max-height:240px; overflow-y:auto;">
+                                        <table class="table table-sm table-bordered table-hover mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Select</th>
+                                                    <th>Member No</th>
+                                                    <th>Full Name</th>
+                                                    <th>ID No</th>
+                                                    <th>Phone</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="transferorSearchResultsBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div id="selectedTransferorInfo" class="alert alert-info mt-3" style="display:none">
+                                    <i class="bi bi-person-check-fill me-2"></i>
+                                    <strong>Selected Transferor:</strong>
+                                    <span id="selectedTransferorName"></span>
+                                    <br />
+                                    <small>
+                                        <span id="selectedTransferorNoDisplay"></span> |
+                                        ID: <span id="selectedTransferorIdNo"></span> |
+                                        Phone: <span id="selectedTransferorPhone"></span>
+                                    </small>
+                                    <input type="hidden" asp-for="TransferorMemberNo" id="selectedTransferorNo" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================================================== -->
+                        <!-- TRANSFEREE -->
+                        <!-- ================================================== -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0"><i class="bi bi-person-plus me-2"></i>Transferee (Buyer)</h6>
+                            </div>
+                            <div class="card-body">
+
+                                <div class="input-group">
+                                    <input type="text" id="transfereeSearchInput" class="form-control"
+                                           placeholder="Search by Member No, Name, ID, or Phone (min 3 chars)" autocomplete="off" />
+                                    <button type="button" class="btn btn-primary" onclick="searchMembers('transferee')">
+                                        <i class="bi bi-search"></i> Search
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="clearTransferee()">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+
+                                <div id="transfereeLoading" style="display:none;" class="text-center p-2 mt-2">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <small>Searching...</small>
+                                </div>
+
+                                <div id="transfereeSearchResults" style="display:none;" class="mt-2">
+                                    <div class="table-responsive" style="max-height:240px; overflow-y:auto;">
+                                        <table class="table table-sm table-bordered table-hover mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Select</th>
+                                                    <th>Member No</th>
+                                                    <th>Full Name</th>
+                                                    <th>ID No</th>
+                                                    <th>Phone</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="transfereeSearchResultsBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div id="selectedTransfereeInfo" class="alert alert-info mt-3" style="display:none">
+                                    <i class="bi bi-person-check-fill me-2"></i>
+                                    <strong>Selected Transferee:</strong>
+                                    <span id="selectedTransfereeName"></span>
+                                    <br />
+                                    <small>
+                                        <span id="selectedTransfereeNoDisplay"></span> |
+                                        ID: <span id="selectedTransfereeIdNo"></span> |
+                                        Phone: <span id="selectedTransfereePhone"></span>
+                                    </small>
+                                    <input type="hidden" asp-for="TransfereeMemberNo" id="selectedTransfereeNo" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================================================== -->
+                        <!-- SHARE + AMOUNT -->
+                        <!-- ================================================== -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SharesCode" class="form-label fw-bold">Share Type *</label>
+                                <select asp-for="SharesCode" class="form-select" id="sharesCodeSelect" required>
+                                    <option value="">-- Select --</option>
+                                    @foreach (var st in shareTypes)
+                                    {
+                                        <option value="@st.SharesCode">@st.SharesType (@st.SharesCode)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="SharesCode" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="NumberOfShares" class="form-label fw-bold">Shares *</label>
+                                <input asp-for="NumberOfShares" type="number" step="1" min="1" class="form-control" id="numberOfShares" required />
+                                <small class="text-muted" id="availableShares"></small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="PricePerShare" class="form-label fw-bold">Price / Share *</label>
+                                <input asp-for="PricePerShare" type="number" step="0.01" min="0.01" class="form-control" id="pricePerShare" required />
+                            </div>
+                        </div>
+
+                        <!-- ================================================== -->
+                        <!-- MANUAL CHARGES -->
+                        <!-- ================================================== -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="TransferFee" class="form-label fw-bold">Transfer Fee (KES)</label>
+                                <input asp-for="TransferFee" type="number" step="0.01" min="0" class="form-control" id="transferFeeInput" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="StampDuty" class="form-label fw-bold">Stamp Duty (KES)</label>
+                                <input asp-for="StampDuty" type="number" step="0.01" min="0" class="form-control" id="stampDutyInput" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="OtherCharges" class="form-label fw-bold">Other Charges (KES)</label>
+                                <input asp-for="OtherCharges" type="number" step="0.01" min="0" class="form-control" id="otherChargesInput" />
+                            </div>
+                        </div>
+
+                        <!-- ================================================== -->
+                        <!-- DATE + TYPE -->
+                        <!-- ================================================== -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransferDate" class="form-label fw-bold">Transfer Date *</label>
+                                <input asp-for="TransferDate" type="date" class="form-control" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransferType" class="form-label fw-bold">Transfer Type *</label>
+                                <select asp-for="TransferType" class="form-select" required>
+                                    <option value="Sale">Sale</option>
+                                    <option value="Gift">Gift</option>
+                                    <option value="Inheritance">Inheritance</option>
+                                    <option value="Transfer">Transfer</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PaymentMethod" class="form-label">Payment Method</label>
+                                <select asp-for="PaymentMethod" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    <option>Cash</option>
+                                    <option>Bank Transfer</option>
+                                    <option>Cheque</option>
+                                    <option>Mobile Money</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PaymentReference" class="form-label">Payment Reference</label>
+                                <input asp-for="PaymentReference" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Remarks" class="form-label">Remarks</label>
+                            <textarea asp-for="Remarks" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- ================================================== -->
+                <!-- SUMMARY -->
+                <!-- ================================================== -->
+                <div class="card bg-light">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">How this works</h5>
+                        </div>
+                        <div class="card-body small">
+                            <ol>
+                                <li>Search for the transferor and transferee by any of: Member No, Name, ID or Phone.</li>
+                                <li>Choose the share type, quantity and price.</li>
+                                <li>Type the transfer fee, stamp duty and other charges <em>manually</em> — nothing is auto-calculated.</li>
+                                <li>Submit → transfer created as <strong>Pending</strong>. No shares move yet.</li>
+                                <li>A manager must <strong>Approve</strong>, then finance must <strong>Complete</strong> it.</li>
+                                <li>Shares, ledger, GL and blockchain are updated together at completion.</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <h6 class="fw-bold">Summary</h6>
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td>Total Amount (Shares × Price):</td><td class="text-end"><strong id="totalAmount">KES 0.00</strong></td></tr>
+                            <tr><td>Transfer Fee:</td><td class="text-end"><span id="transferFeeDisplay">KES 0.00</span></td></tr>
+                            <tr><td>Stamp Duty:</td><td class="text-end"><span id="stampDutyDisplay">KES 0.00</span></td></tr>
+                            <tr><td>Other Charges:</td><td class="text-end"><span id="otherChargesDisplay">KES 0.00</span></td></tr>
+                            <tr><td><strong>Total Charges:</strong></td><td class="text-end text-danger"><strong id="totalChargesDisplay">KES 0.00</strong></td></tr>
+                            <tr class="border-top"><td><strong>Net to Transferor:</strong></td><td class="text-end text-success"><strong id="netToTransferor">KES 0.00</strong></td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr />
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+                <i class="bi bi-send me-2"></i>Submit Transfer Request
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentTransferor   = null;   // { memberNo, fullName, idno, phoneNo }
+        let currentTransferee   = null;
+
+        // In-memory map: MemberNo -> member object, filled on search.
+        // The row's "Select" button only carries the MemberNo (a safe string),
+        // then looks the object up here. No JSON in HTML attributes.
+        const membersByRole = {
+            transferor: new Map(),
+            transferee: new Map()
+        };
+
+        let searchTimeouts = { transferor: null, transferee: null };
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        $(function () {
+
+            // Debounced search — same 400ms as Contribution
+            $('#transferorSearchInput').on('input', function () {
+                clearTimeout(searchTimeouts.transferor);
+                const term = $(this).val().trim();
+                if (term.length >= 3) {
+                    searchTimeouts.transferor = setTimeout(() => searchMembers('transferor'), 400);
+                } else if (term.length === 0) {
+                    $('#transferorSearchResults').hide();
+                    $('#transferorSearchResultsBody').empty();
+                }
+            });
+
+            $('#transfereeSearchInput').on('input', function () {
+                clearTimeout(searchTimeouts.transferee);
+                const term = $(this).val().trim();
+                if (term.length >= 3) {
+                    searchTimeouts.transferee = setTimeout(() => searchMembers('transferee'), 400);
+                } else if (term.length === 0) {
+                    $('#transfereeSearchResults').hide();
+                    $('#transfereeSearchResultsBody').empty();
+                }
+            });
+
+            // Enter = immediate search
+            $('#transferorSearchInput').on('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); searchMembers('transferor'); } });
+            $('#transfereeSearchInput').on('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); searchMembers('transferee'); } });
+
+            // Recalc summary on any money/shares change
+            $(document).on('input',
+                '#numberOfShares, #pricePerShare, #transferFeeInput, #stampDutyInput, #otherChargesInput',
+                calculateTotals);
+            $('#sharesCodeSelect').on('change', function () { loadAvailableShares(); calculateTotals(); });
+
+            calculateTotals();
+        });
+
+        // ============================================================
+        // SEARCH MEMBERS — exact pattern used by Contribution Index
+        // ============================================================
+        async function searchMembers(role) {
+            const inputId   = role === 'transferor' ? '#transferorSearchInput' : '#transfereeSearchInput';
+            const loadingId = role === 'transferor' ? '#transferorLoading'      : '#transfereeLoading';
+            const resultsId = role === 'transferor' ? '#transferorSearchResults': '#transfereeSearchResults';
+            const bodyId    = role === 'transferor' ? '#transferorSearchResultsBody' : '#transfereeSearchResultsBody';
+
+            const term = $(inputId).val().trim();
+            if (term.length < 3) return;
+
+            const companyCode = $('#companyCode').val();
+
+            $(loadingId).show();
+            $(resultsId).hide();
+            $(bodyId).empty();
+
+            try {
+                // ---- Use the SAME endpoint Contribution uses ----
+                const url = `/api/Member/search?searchTerm=${encodeURIComponent(term)}&companyCode=${encodeURIComponent(companyCode)}`;
+                const res = await fetch(url);
+
+                // ---- Guard against non-JSON responses (HTML error page etc.) ----
+                const text = await res.text();
+                let data;
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    console.error('Non-JSON response from /api/Member/search:', text.substring(0, 500));
+                    $(bodyId).html('<tr><td colspan="5" class="text-center text-danger">Server returned a non-JSON response. Check the API logs.</td></tr>');
+                    $(resultsId).show();
+                    return;
+                }
+
+                if (!res.ok || !data.success) {
+                    $(bodyId).html(`<tr><td colspan="5" class="text-center text-danger">${escapeHtml(data.message || 'Search failed')}</td></tr>`);
+                    $(resultsId).show();
+                    return;
+                }
+
+                const list = data.data || [];
+                if (list.length === 0) {
+                    $(bodyId).html('<tr><td colspan="5" class="text-center text-warning">No members found matching your search</td></tr>');
+                    $(resultsId).show();
+                    return;
+                }
+
+                // ---- Store in the role map, render rows ----
+                membersByRole[role].clear();
+
+                list.forEach(m => {
+                    // The API returns: { memberNo, surname, otherNames, idno, phoneNo, mobileNo, ... }
+                    const memberNo   = m.memberNo || '';
+                    const fullName   = (m.fullName && m.fullName.trim())
+                                     || `${m.surname || ''} ${m.otherNames || ''}`.trim()
+                                     || memberNo;
+                    const idNo       = m.idno || m.idNumber || 'N/A';
+                    const phone      = m.phoneNo || m.mobileNo || m.phone || 'N/A';
+
+                    // Save full record for the select step
+                    membersByRole[role].set(memberNo, {
+                        memberNo,
+                        fullName,
+                        idNo,
+                        phone
+                    });
+
+                    const row = `
+                        <tr>
+                            <td class="text-center">
+                                <button type="button"
+                                        class="btn btn-sm btn-success"
+                                        onclick="selectMember('${role}', '${escapeHtml(memberNo)}')">
+                                    <i class="bi bi-check-lg"></i> Select
+                                </button>
+                            </td>
+                            <td><strong>${escapeHtml(memberNo)}</strong></td>
+                            <td>${escapeHtml(fullName)}</td>
+                            <td>${escapeHtml(idNo)}</td>
+                            <td>${escapeHtml(phone)}</td>
+                        </tr>`;
+                    $(bodyId).append(row);
+                });
+
+                $(resultsId).show();
+            } catch (err) {
+                console.error('Search error:', err);
+                $(bodyId).html(`<tr><td colspan="5" class="text-center text-danger">Search error: ${escapeHtml(err.message)}</td></tr>`);
+                $(resultsId).show();
+            } finally {
+                $(loadingId).hide();
+            }
+        }
+
+        // ============================================================
+        // SELECT MEMBER (plain memberNo argument — no JSON in HTML)
+        // ============================================================
+        function selectMember(role, memberNo) {
+            const member = membersByRole[role].get(memberNo);
+            if (!member) {
+                console.warn('selectMember: no cached record for', role, memberNo);
+                return;
+            }
+
+            if (role === 'transferor') {
+                currentTransferor = member;
+                $('#selectedTransferorNo').val(member.memberNo);
+                $('#selectedTransferorName').text(member.fullName || member.memberNo);
+                $('#selectedTransferorNoDisplay').text(member.memberNo);
+                $('#selectedTransferorIdNo').text(member.idNo);
+                $('#selectedTransferorPhone').text(member.phone);
+                $('#selectedTransferorInfo').show();
+
+                $('#transferorSearchResults').hide();
+                $('#transferorSearchInput').val('');
+
+                loadAvailableShares();
+            } else {
+                currentTransferee = member;
+                $('#selectedTransfereeNo').val(member.memberNo);
+                $('#selectedTransfereeName').text(member.fullName || member.memberNo);
+                $('#selectedTransfereeNoDisplay').text(member.memberNo);
+                $('#selectedTransfereeIdNo').text(member.idNo);
+                $('#selectedTransfereePhone').text(member.phone);
+                $('#selectedTransfereeInfo').show();
+
+                $('#transfereeSearchResults').hide();
+                $('#transfereeSearchInput').val('');
+            }
+        }
+
+        // ============================================================
+        // CLEAR
+        // ============================================================
+        function clearTransferor() {
+            currentTransferor = null;
+            membersByRole.transferor.clear();
+            $('#selectedTransferorInfo').hide();
+            $('#selectedTransferorNo').val('');
+            $('#transferorSearchInput').val('');
+            $('#transferorSearchResults').hide();
+            $('#availableShares').text('');
+        }
+
+        function clearTransferee() {
+            currentTransferee = null;
+            membersByRole.transferee.clear();
+            $('#selectedTransfereeInfo').hide();
+            $('#selectedTransfereeNo').val('');
+            $('#transfereeSearchInput').val('');
+            $('#transfereeSearchResults').hide();
+        }
+
+        // ============================================================
+        // AVAILABLE SHARES + TOTALS
+        // ============================================================
+        async function loadAvailableShares() {
+            const m  = $('#selectedTransferorNo').val();
+            const sc = $('#sharesCodeSelect').val();
+            if (!m || !sc) { $('#availableShares').text(''); return; }
+
+            try {
+                const r = await fetch(`/ShareTransfer/GetMemberShares?memberNo=${encodeURIComponent(m)}&sharesCode=${encodeURIComponent(sc)}`);
+                const d = await r.json();
+                if (d.success) {
+                    $('#availableShares').html(`Available: <strong>${d.balance.toLocaleString()}</strong> shares`);
+                }
+            } catch { /* ignore */ }
+        }
+
+        function calculateTotals() {
+            const n   = parseFloat($('#numberOfShares').val())   || 0;
+            const p   = parseFloat($('#pricePerShare').val())    || 0;
+            const fee = parseFloat($('#transferFeeInput').val()) || 0;
+            const sd  = parseFloat($('#stampDutyInput').val())   || 0;
+            const oc  = parseFloat($('#otherChargesInput').val())|| 0;
+
+            const total   = n * p;
+            const charges = fee + sd + oc;
+            const net     = total - charges;
+
+            const fmt = x => 'KES ' + x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            $('#totalAmount').text(fmt(total));
+            $('#transferFeeDisplay').text(fmt(fee));
+            $('#stampDutyDisplay').text(fmt(sd));
+            $('#otherChargesDisplay').text(fmt(oc));
+            $('#totalChargesDisplay').text(fmt(charges));
+            $('#netToTransferor').text(fmt(net));
+        }
+
+        // ============================================================
+        // SUBMIT VALIDATION
+        // ============================================================
+        $('#transferForm').on('submit', function (e) {
+            const t  = $('#selectedTransferorNo').val();
+            const r  = $('#selectedTransfereeNo').val();
+            const sc = $('#sharesCodeSelect').val();
+            const n  = parseFloat($('#numberOfShares').val()) || 0;
+            const p  = parseFloat($('#pricePerShare').val())  || 0;
+            const fee = parseFloat($('#transferFeeInput').val()) || 0;
+            const sd  = parseFloat($('#stampDutyInput').val())   || 0;
+            const oc  = parseFloat($('#otherChargesInput').val())|| 0;
+
+            if (!t)  { e.preventDefault(); alert('Please select a Transferor.'); return false; }
+            if (!r)  { e.preventDefault(); alert('Please select a Transferee.'); return false; }
+            if (t === r) { e.preventDefault(); alert('Transferor and Transferee must be different.'); return false; }
+            if (!sc) { e.preventDefault(); alert('Please select a share type.'); return false; }
+            if (n <= 0) { e.preventDefault(); alert('Number of shares must be greater than 0.'); return false; }
+            if (p <= 0) { e.preventDefault(); alert('Price per share must be greater than 0.'); return false; }
+            if (fee + sd + oc > n * p) { e.preventDefault(); alert('Total charges cannot exceed the total amount.'); return false; }
+
+            return confirm('Proceed with share transfer request?');
+        });
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+    </script>
+}

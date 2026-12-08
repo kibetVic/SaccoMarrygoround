@@ -1,0 +1,2478 @@
+﻿@using SACCOBlockChainSystem.Models.ViewModels
+@model MembersIndexViewModel
+
+@{
+    ViewData["Title"] = "Member Management";
+    var companyName = ViewBag.CompanyName as string ?? "AMTECH SACCO";
+}
+
+<div class="container-fluid">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- FORM CARD -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h4><i class="fas fa-users"></i> Member Management</h4>
+        </div>
+        <div class="card-body">
+            <form id="memberForm" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="MemberNo" name="MemberNo" />
+                <input type="hidden" id="CompanyCode" name="CompanyCode" value="@Model.UserCompanyCode" />
+                <input type="hidden" id="IdFrontImage" name="IdFrontImage" />
+                <input type="hidden" id="IdBackImage" name="IdBackImage" />
+                <input type="hidden" id="Photo" name="Photo" />
+                <input type="hidden" id="CorporateCert" name="CorporateCert" />
+                <input type="hidden" id="RegFormFile" name="RegFormFile" />
+                <input type="hidden" id="KraPinFile" name="KraPinFile" />
+
+                <div class="row">
+                    <!-- LEFT SIDE -->
+                    <div class="col-md-8">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label id="lblMemberNo">Member Number</label>
+                                <input type="text" id="DisplayMemberNo" class="form-control" />
+                                <small class="text-muted" id="memberNoHelp">Auto-generated, can be edited for new members</small>
+                                <span id="memberNoError" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="required" id="lblIdNo">ID Number *</label>
+                                <input type="text" id="IdNo" class="form-control" maxlength="20" />
+                                <span id="idNoError" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label>Registration Date</label>
+                                <input type="date" id="RegistrationDate" class="form-control" />
+                                <span id="regDateError" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="required" id="lblSurname">Surname *</label>
+                                <input type="text" id="Surname" class="form-control" />
+                                <span id="surnameError" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="required" id="lblOtherNames">Other Names *</label>
+                                <input type="text" id="OtherNames" class="form-control" />
+                                <span id="othernamesError" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="required">Phone Number *</label>
+                                <input type="tel" id="PhoneNo" class="form-control" placeholder="0712345678" />
+                                <span id="phoneError" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label>KRA PIN</label>
+                                <input type="text" id="KraPin" class="form-control" placeholder="e.g. A123456789X" />
+                            </div>
+                            <div class="col-md-4">
+                                <label>Email *</label>
+                                <input type="email" id="Email" class="form-control" placeholder="member@example.com" />
+                                <span id="emailError" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3" id="personalDetailsRow">
+                            <div class="col-md-3">
+                                <label>Gender *</label>
+                                <select id="Gender" class="form-control">
+                                    <option value="">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label>Date of Birth *</label>
+                                <input type="date" id="DateOfBirth" class="form-control" />
+                                <span id="ageError" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-2">
+                                <label>Age</label>
+                                <input type="number" id="Age" class="form-control" readonly />
+                            </div>
+                            <div class="col-md-4">
+                                <label>Marital Status *</label>
+                                <select id="MaritalStatus" class="form-control">
+                                    <option value="">Select</option>
+                                    <option value="Single">Single</option>
+                                    <option value="Married">Married</option>
+                                    <option value="Divorced">Divorced</option>
+                                    <option value="Widowed">Widowed</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label>Department *</label>
+                                <input type="text" id="Department" class="form-control bg-light" readonly
+                                       placeholder="Auto-filled from Registration Type" />
+                                <small class="text-muted">Auto-filled from Registration Type</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label>Station/County *</label>
+                                <select id="Station" class="form-control">
+                                    <option value="">-- Select County --</option>
+                                    @if (ViewBag.Counties != null)
+                                    {
+                                        var companyCounty = ViewBag.CompanyCounty as string;
+                                        foreach (var county in ViewBag.Counties)
+                                        {
+                                            var isSelected = !string.IsNullOrEmpty(companyCounty)
+                                            && county.CountyName == companyCounty;
+                                            <option value="@county.CountyName" selected="@isSelected">@county.CountyName</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label>Present Address *</label>
+                                <textarea id="PresentAddress" class="form-control" rows="1"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- ============================================================ -->
+                        <!-- NEXT OF KIN (collapsible)                                    -->
+                        <!-- ============================================================ -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center"
+                                 data-bs-toggle="collapse" data-bs-target="#nokCollapse" role="button"
+                                 aria-expanded="false" aria-controls="nokCollapse"
+                                 style="cursor: pointer;">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-user-friends"></i> Next of Kin / Beneficiaries Click here to open the fields
+                                </h6>
+                                <span>
+                                    <span class="badge bg-dark" id="nokCountBadge">0</span>
+                                    <i class="fas fa-chevron-down ms-2" id="nokChevron"></i>
+                                </span>
+                            </div>
+
+                            <div class="collapse" id="nokCollapse">
+                                <div class="card-body">
+
+                                    <div class="alert alert-info py-2 small mb-3">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Add any number of beneficiaries. Benefit percentages must not exceed <strong>100%</strong>
+                                        across all beneficiaries. Rows are saved together when you <strong>Save / Update</strong> the member.
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle" id="nokTable">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th style="min-width:160px;">Full Name *</th>
+                                                    <th style="min-width:120px;">Relationship *</th>
+                                                    <th style="min-width:130px;">Phone</th>
+                                                    <th style="min-width:160px;">Email</th>
+                                                    <th style="min-width:120px;">ID No.</th>
+                                                    <th style="min-width:140px;">Employer</th>
+                                                    <th style="min-width:120px;">Occupation</th>
+                                                    <th style="min-width:90px;">Benefit %</th>
+                                                    <th style="min-width:80px;">Priority</th>
+                                                    <th style="min-width:60px;">Primary</th>
+                                                    <th style="width:50px;">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="nokTableBody">
+                                                <!-- dynamic rows injected by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="nokAddRowBtn">
+                                            <i class="fas fa-plus"></i> Add Beneficiary
+                                        </button>
+                                        <div>
+                                            <strong>Total: </strong>
+                                            <span id="nokTotalPercent" class="badge bg-secondary">0%</span>
+                                            <span id="nokTotalWarning" class="text-danger small ms-2" style="display:none;">
+                                                <i class="fas fa-exclamation-triangle"></i> Exceeds 100%
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ============================================================ -->
+                        <!-- CIG MEMBERS (corporate only) — auto-shows when Corporate     -->
+                        <!-- ============================================================ -->
+                        <div class="card bg-light mb-3" id="cigMembersSection" style="display: none;">
+                            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center"
+                                 data-bs-toggle="collapse" data-bs-target="#cigMembersCollapse" role="button"
+                                 aria-expanded="true" aria-controls="cigMembersCollapse"
+                                 style="cursor: pointer;">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-users-cog"></i> Corporate Sub-Members (CIG Members)
+                                    <small class="ms-2 opacity-75">— linked to this corporate</small>
+                                </h6>
+                                <span>
+                                    <span class="badge bg-light text-dark" id="cigMembersCountBadge">0</span>
+                                    <i class="fas fa-chevron-up ms-2" id="cigMembersChevron"></i>
+                                </span>
+                            </div>
+
+                            <div class="collapse show" id="cigMembersCollapse">
+                                <div class="card-body">
+                                    <div class="alert alert-info py-2 small mb-3">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        These are the individual members belonging to this <strong>Corporate</strong> group.
+                                        Rows are saved together when you <strong>Save / Update</strong> the member.
+                                    </div>
+
+                                    <div id="cigMembersAlert"></div>
+
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered align-middle" id="cigMembersTable">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th style="min-width:150px;">Surname *</th>
+                                                    <th style="min-width:150px;">Other Names *</th>
+                                                    <th style="min-width:140px;">ID Number *</th>
+                                                    <th style="min-width:140px;">Date of Birth</th>
+                                                    <th style="min-width:110px;">Gender</th>
+                                                    <th style="width:70px;">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="cigMembersBody">
+                                                <!-- dynamic rows injected by JS -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="cigAddRowBtn">
+                                            <i class="fas fa-plus"></i> Add Sub-Member
+                                        </button>
+                                        <div>
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-list"></i> Rows: <span id="cigRowsCount">0</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DOCUMENT UPLOAD SECTION -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="fas fa-images"></i> Document Upload</h6>
+                            </div>
+                            <div class="card-body">
+
+                                <div class="row mb-3" id="individualDocumentsRow">
+                                    <div class="col-md-4">
+                                        <div class="mb-2">
+                                            <label class="form-label">Passport Photo</label>
+                                            <input type="file" id="photoUpload" class="form-control" accept="image/*" onchange="previewPhoto(event)" />
+                                            <div id="photoPreview" class="mt-2" style="display: none;">
+                                                <img id="photoPreviewImg" src="#" alt="Passport Photo" style="max-width: 100%; max-height: 120px; border: 1px solid #ddd; border-radius: 4px;" />
+                                                <button type="button" class="btn btn-sm btn-danger mt-1 w-100" onclick="clearPhoto()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-2">
+                                            <label class="form-label">ID Front</label>
+                                            <input type="file" id="idFrontUpload" class="form-control" accept="image/*" onchange="previewIdFront(event)" />
+                                            <div id="idFrontPreview" class="mt-2" style="display: none;">
+                                                <img id="idFrontPreviewImg" src="#" alt="ID Front" style="max-width: 100%; max-height: 120px; border: 1px solid #ddd; border-radius: 4px;" />
+                                                <button type="button" class="btn btn-sm btn-danger mt-1 w-100" onclick="clearIdFront()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-2">
+                                            <label class="form-label">ID Back</label>
+                                            <input type="file" id="idBackUpload" class="form-control" accept="image/*" onchange="previewIdBack(event)" />
+                                            <div id="idBackPreview" class="mt-2" style="display: none;">
+                                                <img id="idBackPreviewImg" src="#" alt="ID Back" style="max-width: 100%; max-height: 120px; border: 1px solid #ddd; border-radius: 4px;" />
+                                                <button type="button" class="btn btn-sm btn-danger mt-1 w-100" onclick="clearIdBack()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Member Registration Form + KRA PIN Certificate (optional, image or PDF) -->
+                                <div class="row mb-3" id="kycDocumentsRow">
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <label class="form-label">Member Registration Form</label>
+                                            <input type="file" id="regFormUpload" class="form-control"
+                                                   accept="image/*,.pdf" onchange="previewRegForm(event)" />
+                                            <small class="text-muted">Upload the signed member registration form (image or PDF). Optional.</small>
+
+                                            <div id="regFormPreview" class="mt-2" style="display: none;">
+                                                <img id="regFormPreviewImg" src="#" alt="Member Registration Form"
+                                                     style="max-width: 100%; max-height: 150px; border: 1px solid #ddd; border-radius: 4px; display: none;" />
+
+                                                <div id="regFormPdfBox"
+                                                     style="display: none; border: 1px solid #ddd; border-radius: 4px; padding: 10px; background: #f8f9fa;">
+                                                    <i class="fas fa-file-pdf text-danger fs-3"></i>
+                                                    <div class="mt-1">
+                                                        <a href="#" id="regFormPdfLink" target="_blank" rel="noopener"
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-external-link-alt"></i> View Form
+                                                        </a>
+                                                        <a href="#" id="regFormDownloadLink" download
+                                                           class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-download"></i> Download
+                                                        </a>
+                                                    </div>
+                                                    <small id="regFormFileName" class="text-muted d-block mt-1"></small>
+                                                </div>
+
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="clearRegForm()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <label class="form-label">KRA PIN Certificate</label>
+                                            <input type="file" id="kraPinUpload" class="form-control"
+                                                   accept="image/*,.pdf" onchange="previewKraPin(event)" />
+                                            <small class="text-muted">Upload the KRA PIN certificate (image or PDF). Optional.</small>
+
+                                            <div id="kraPinPreview" class="mt-2" style="display: none;">
+                                                <img id="kraPinPreviewImg" src="#" alt="KRA PIN Certificate"
+                                                     style="max-width: 100%; max-height: 150px; border: 1px solid #ddd; border-radius: 4px; display: none;" />
+
+                                                <div id="kraPinPdfBox"
+                                                     style="display: none; border: 1px solid #ddd; border-radius: 4px; padding: 10px; background: #f8f9fa;">
+                                                    <i class="fas fa-file-pdf text-danger fs-3"></i>
+                                                    <div class="mt-1">
+                                                        <a href="#" id="kraPinPdfLink" target="_blank" rel="noopener"
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-external-link-alt"></i> View Certificate
+                                                        </a>
+                                                        <a href="#" id="kraPinDownloadLink" download
+                                                           class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-download"></i> Download
+                                                        </a>
+                                                    </div>
+                                                    <small id="kraPinFileName" class="text-muted d-block mt-1"></small>
+                                                </div>
+
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="clearKraPin()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3" id="corporateDocumentsRow" style="display: none;">
+                                    <div class="col-md-6">
+                                        <div class="mb-2">
+                                            <label class="form-label">Corporate Certificate</label>
+                                            <input type="file" id="corporateCertUpload" class="form-control"
+                                                   accept="image/*,.pdf" onchange="previewCorporateCert(event)" />
+                                            <small class="text-muted">Upload the group's registration/certificate document (image or PDF).</small>
+
+                                            <div id="corporateCertPreview" class="mt-2" style="display: none;">
+                                                <img id="corporateCertPreviewImg" src="#" alt="Corporate Certificate"
+                                                     style="max-width: 100%; max-height: 150px; border: 1px solid #ddd; border-radius: 4px; display: none;" />
+
+                                                <div id="corporateCertPdfBox"
+                                                     style="display: none; border: 1px solid #ddd; border-radius: 4px; padding: 10px; background: #f8f9fa;">
+                                                    <i class="fas fa-file-pdf text-danger fs-3"></i>
+                                                    <div class="mt-1">
+                                                        <a href="#" id="corporateCertPdfLink" target="_blank" rel="noopener"
+                                                           class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-external-link-alt"></i> View Certificate
+                                                        </a>
+                                                        <a href="#" id="corporateCertDownloadLink" download
+                                                           class="btn btn-sm btn-outline-secondary">
+                                                            <i class="fas fa-download"></i> Download
+                                                        </a>
+                                                    </div>
+                                                    <small id="corporateCertFileName" class="text-muted d-block mt-1"></small>
+                                                </div>
+
+                                                <button type="button" class="btn btn-sm btn-danger mt-1" onclick="clearCorporateCert()">
+                                                    <i class="fas fa-times"></i> Remove
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT SIDE -->
+                    <div class="col-md-4">
+                        <div class="card bg-light mb-3">
+                            <div class="card-header bg-secondary text-white">
+                                <h6 class="mb-0"><i class="fas fa-check-square"></i> Membership Settings</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label>Member Status</label>
+                                    <select id="Status" class="form-control">
+                                        <option value="Active">Active</option>
+                                        <option value="Withdrawn">Withdrawn</option>
+                                        <option value="Deceased">Deceased</option>
+                                        <option value="Dormant">Dormant</option>
+                                        <option value="Suspended">Suspended</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label>Membership Type</label><br />
+                                    <div class="form-check form-check-inline">
+                                        <input type="radio" id="MembershipType_Individual" name="MembershipType" value="Individual" class="form-check-input" checked onchange="toggleCorporateFields()" />
+                                        <label class="form-check-label" for="MembershipType_Individual">Individual</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input type="radio" id="MembershipType_Corporate" name="MembershipType" value="Corporate" class="form-check-input" onchange="toggleCorporateFields()" />
+                                        <label class="form-check-label" for="MembershipType_Corporate">Corporate</label>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label>Registration Type</label><br />
+                                    <div class="form-check form-check-inline">
+                                        <input type="radio" id="RegistrationType_NonCheckOff" name="RegistrationType" value="Non Check-off" class="form-check-input" checked />
+                                        <label class="form-check-label" for="RegistrationType_NonCheckOff">Non Check-off</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input type="radio" id="RegistrationType_CheckOff" name="RegistrationType" value="Check-off" class="form-check-input" />
+                                        <label class="form-check-label" for="RegistrationType_CheckOff">Check-off</label>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label>Group CIG</label>
+                                    <select id="Cigcode" class="form-control">
+                                        <option value="">-- Individual (default) --</option>
+                                        @if (ViewBag.CIGs != null)
+                                        {
+                                            foreach (var cig in ViewBag.CIGs)
+                                            {
+                                                <option value="@cig.GigCode">@cig.GigName (@cig.GigCode)</option>
+                                            }
+                                        }
+                                    </select>
+                                    <small class="text-muted">
+                                        Leave blank to place the member in the <strong>Individual Members</strong> CIG automatically.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BUTTONS -->
+                <div class="mt-4 d-flex gap-2">
+                    <button type="button" class="btn btn-primary" id="btnSave">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-warning" id="btnUpdate" style="display:none;">
+                        <i class="fas fa-edit"></i> Update
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btnDelete" style="display:none;">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <button type="button" class="btn btn-dark" id="btnNew">
+                        <i class="fas fa-plus"></i> New
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- EXISTING MEMBERS TABLE -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h5><i class="fas fa-list"></i> Existing Members <span id="totalMembersLabel">(@Model.TotalMembers total)</span></h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="memberSearchInput" class="form-control" placeholder="Search by Member No, Name, ID Number, Phone, Email..." autocomplete="off">
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="statusFilter" class="form-select">
+                        <option value="all">All Status</option>
+                        <option value="active">Active Only</option>
+                        <option value="inactive">Inactive Only</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select id="sortBy" class="form-select">
+                        <option value="name">Sort by Name</option>
+                        <option value="memberNo">Sort by Member No</option>
+                        <option value="date">Sort by Registration Date</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="searchResultInfo" style="display: none;" class="mb-2">
+                <span class="badge bg-info">Search Results: <span id="resultCount">0</span> member(s) found</span>
+                <button class="btn btn-sm btn-secondary" id="resetTableBtn"><i class="fas fa-undo"></i> Show All</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="membersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Member No</th>
+                            <th>Full Name</th>
+                            <th>ID Number</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Registration Date</th>
+                            <th style="width: 100px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="membersTableBody">
+                        @{
+                            var counter = 1;
+                        }
+                        @foreach (var member in Model.AllMembers.OrderByDescending(m => m.ApplicDate))
+                        {
+                            var fullName = $"{member.Surname} {member.OtherNames}";
+                            var statusText = member.Status == 1 ? "Active" : "Inactive";
+                            var statusClass = member.Status == 1 ? "bg-success" : "bg-secondary";
+                            var registrationDate = member.ApplicDate?.ToString("dd/MM/yyyy") ?? "N/A";
+
+                            <tr data-memberno="@member.MemberNo"
+                                data-surname="@member.Surname"
+                                data-othernames="@member.OtherNames"
+                                data-idno="@member.Idno"
+                                data-phone="@member.PhoneNo"
+                                data-email="@member.Email"
+                                data-krapin="@member.KraPin"
+                                data-gender="@member.Sex"
+                                data-dob="@member.Dob?.ToString("yyyy-MM-dd")"
+                                data-age="@member.Age"
+                                data-marital="@(member.Mstatus == true ? "Married" : member.Mstatus == false ? "Single" : "")"
+                                data-station="@member.Station"
+                                data-dept="@member.Dept"
+                                data-address="@member.PresentAddr"
+                                data-cigcode="@member.Cigcode"
+                                data-membershiptype="@member.MembershipType"
+                                data-registrationtype="@member.MemberDescription"
+                                data-status="@member.Status"
+                                data-status-text="@statusText"
+                                data-regdate="@member.ApplicDate?.ToString("yyyy-MM-dd")"
+                                data-initialshares="@member.InitShares"
+                                data-photo="@member.Photo"
+                                data-idfront="@member.IdFrontImage"
+                                data-idback="@member.IdBackImage"
+                                data-regform="@member.RegFormFile"
+                                data-krapinfile="@member.KraPinFile">
+                                <td class="row-number">@counter</td>
+                                <td><strong>@member.MemberNo</strong></td>
+                                <td class="member-name">@fullName</td>
+                                <td class="member-idno">@member.Idno</td>
+                                <td class="member-phone">@member.PhoneNo</td>
+                                <td class="member-email">@(member.Email ?? "N/A")</td>
+                                <td class="member-status">
+                                    <span class="badge @statusClass status-badge">@statusText</span>
+                                </td>
+                                <td class="member-date">@registrationDate</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-info select-btn w-100" data-memberno="@member.MemberNo">
+                                        <i class="fas fa-edit"></i> Select
+                                    </button>
+                                </td>
+                            </tr>
+                            counter++;
+                        }
+                        @if (!Model.AllMembers.Any())
+                        {
+                            <tr id="noMembersRow">
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    <i class="fas fa-info-circle"></i> No members found. Click "New" to register one.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (ViewBag.TotalMembersCount != null && (int)ViewBag.TotalMembersCount > 20)
+            {
+                <div class="text-center text-muted mt-2">
+                    <small><i class="fas fa-info-circle"></i> Showing the most recent 20 members. Use search to find all members.</small>
+                </div>
+            }
+
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="totalMembersCount">@Model.TotalMembers</h3>
+                            <p class="text-muted mb-0">Total Registered</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="activeMembersCount">@Model.ActiveMembers</h3>
+                            <p class="text-muted mb-0">Active Members</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="inactiveMembersCount">@(Model.TotalMembers - Model.ActiveMembers)</h3>
+                            <p class="text-muted mb-0">Inactive Members</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h3 id="blockchainMembersCount">@Model.BlockchainVerifiedCount</h3>
+                            <p class="text-muted mb-0">On Blockchain</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Confirm Delete</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete member <strong id="deleteMemberName"></strong>?</p>
+                <p class="text-danger">This action will archive the member and cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Certificate Viewer Modal -->
+<div class="modal fade" id="certViewerModal" tabindex="-1" aria-labelledby="certViewerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="certViewerModalLabel">
+                    <i class="fas fa-file-pdf me-2"></i>Corporate Certificate
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" style="height: 80vh;">
+                <iframe id="certViewerFrame" src="" style="width: 100%; height: 100%; border: 0;"></iframe>
+            </div>
+            <div class="modal-footer">
+                <a href="#" id="certViewerDownload" download class="btn btn-outline-secondary">
+                    <i class="fas fa-download"></i> Download
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; text-align:center; padding-top:20%;">
+    <div class="spinner-border text-light" style="width:3rem; height:3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-light mt-2">Processing...</div>
+</div>
+
+<style>
+    .required:after {
+        content: " *";
+        color: red;
+    }
+
+    .table-primary {
+        background-color: #cfe2ff !important;
+    }
+
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .alert {
+        animation: slideDown 0.5s ease;
+    }
+
+    @@keyframes slideDown {
+        from {
+            transform: translateY(-100%);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .form-check {
+        margin-bottom: 5px;
+    }
+
+    .form-check-input {
+        cursor: pointer;
+    }
+
+    .form-check-label {
+        cursor: pointer;
+        margin-left: 5px;
+    }
+
+    .text-end {
+        text-align: right;
+    }
+
+    .w-100 {
+        width: 100%;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+
+    .highlight {
+        background-color: #ffeb3b;
+        padding: 0 2px;
+        border-radius: 3px;
+    }
+
+    #photoPreview img, #idFrontPreview img, #idBackPreview img, #corporateCertPreview img,
+    #regFormPreview img, #kraPinPreview img {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 5px;
+        max-width: 100%;
+        max-height: 120px;
+        object-fit: contain;
+    }
+
+    .btn-danger {
+        font-size: 12px;
+        padding: 2px 8px;
+    }
+
+    .btn-sm {
+        font-size: 12px;
+    }
+
+    /* CIG card subtle border to distinguish from Next of Kin */
+    #cigMembersSection {
+        border-left: 4px solid #0d6efd;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // ============================================================
+        // State
+        // ============================================================
+        let currentMemberNo = null;
+        let deleteMemberNo = null;
+        let deleteMemberName = null;
+
+        let photoData = null;
+        let idFrontData = null;
+        let idBackData = null;
+        let corporateCertData = null;
+        let regFormData = null;
+        let kraPinData = null;
+
+        let isCorporateMode = false;
+
+        // ============================================================
+        // NEXT OF KIN state
+        // ============================================================
+        let nokRows = [];
+        let nokLoaded = false;
+
+        // ============================================================
+        // CIG MEMBERS state
+        // ============================================================
+        let cigMembersData = [];
+        let cigMembersLoaded = false;
+
+        // ============================================================
+        // Toggle corporate / individual
+        // ============================================================
+        function toggleCorporateFields(force) {
+            const newIsCorporate = $('#MembershipType_Corporate').is(':checked');
+            const switched = (force === true) || (newIsCorporate !== isCorporateMode);
+            isCorporateMode = newIsCorporate;
+
+            if (newIsCorporate) {
+                $('#lblMemberNo').text('Corporate Number');
+                $('#memberNoHelp').text('Auto-generated, can be edited for new corporate members');
+                $('#lblIdNo').text('Certificate Number');
+                $('#IdNo').attr('placeholder', 'e.g. CERT/2024/001');
+                $('#lblSurname').text('Group Name');
+                $('#Surname').attr('placeholder', 'Registered group');
+                $('#lblOtherNames').text('Other Names');
+                $('#OtherNames').attr('placeholder', 'other names');
+
+                $('#personalDetailsRow').hide();
+                $('#Gender').val('');
+                $('#DateOfBirth').val('');
+                $('#Age').val('');
+                $('#MaritalStatus').val('');
+                $('#ageError').text('');
+
+                $('#individualDocumentsRow').hide();
+                $('#kycDocumentsRow').hide();
+                $('#corporateDocumentsRow').show();
+
+                // ── SHOW corporate sub-members card ──
+                $('#cigMembersSection').show();
+
+                if (switched) {
+                    clearPhoto();
+                    clearIdFront();
+                    clearIdBack();
+                    clearRegForm();
+                    clearKraPin();
+                }
+
+                // If editing an existing corporate member, load their CIG rows
+                if (currentMemberNo) {
+                    cigLoadForMember(currentMemberNo);
+                }
+            } else {
+                $('#lblMemberNo').text('Member Number');
+                $('#memberNoHelp').text('Auto-generated, can be edited for new members');
+                $('#lblIdNo').text('ID Number');
+                $('#IdNo').attr('placeholder', '');
+                $('#lblSurname').text('Surname');
+                $('#Surname').attr('placeholder', '');
+                $('#lblOtherNames').text('Other Names');
+                $('#OtherNames').attr('placeholder', '');
+
+                $('#personalDetailsRow').show();
+                validateAge();
+
+                $('#individualDocumentsRow').show();
+                $('#kycDocumentsRow').show();
+                $('#corporateDocumentsRow').hide();
+
+                // ── HIDE corporate sub-members card and clear rows ──
+                $('#cigMembersSection').hide();
+                if (switched) {
+                    cigClearRows();
+                }
+
+                if (switched) {
+                    clearCorporateCert();
+                }
+            }
+        }
+
+        function syncDepartment() {
+            const regType = $('input[name="RegistrationType"]:checked').val() || '';
+            $('#Department').val(regType);
+        }
+
+        // ============================================================
+        // Previews
+        // ============================================================
+        function previewPhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    photoData = e.target.result;
+                    $('#photoPreviewImg').attr('src', photoData);
+                    $('#photoPreview').show();
+                    $('#Photo').val(photoData);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearPhoto() {
+            photoData = null;
+            $('#photoUpload').val('');
+            $('#photoPreview').hide();
+            $('#photoPreviewImg').attr('src', '#');
+            $('#Photo').val('');
+        }
+
+        function previewIdFront(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    idFrontData = e.target.result;
+                    $('#idFrontPreviewImg').attr('src', idFrontData);
+                    $('#idFrontPreview').show();
+                    $('#IdFrontImage').val(idFrontData);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearIdFront() {
+            idFrontData = null;
+            $('#idFrontUpload').val('');
+            $('#idFrontPreview').hide();
+            $('#idFrontPreviewImg').attr('src', '#');
+            $('#IdFrontImage').val('');
+        }
+
+        function previewIdBack(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    idBackData = e.target.result;
+                    $('#idBackPreviewImg').attr('src', idBackData);
+                    $('#idBackPreview').show();
+                    $('#IdBackImage').val(idBackData);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearIdBack() {
+            idBackData = null;
+            $('#idBackUpload').val('');
+            $('#idBackPreview').hide();
+            $('#idBackPreviewImg').attr('src', '#');
+            $('#IdBackImage').val('');
+        }
+
+        function previewCorporateCert(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                corporateCertData = e.target.result;
+                $('#CorporateCert').val(corporateCertData);
+                showDocPreview('corporateCert', corporateCertData, file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCorporateCert() {
+            corporateCertData = null;
+            $('#corporateCertUpload').val('');
+            hideDocPreview('corporateCert');
+            $('#CorporateCert').val('');
+        }
+
+        function previewRegForm(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                regFormData = e.target.result;
+                $('#RegFormFile').val(regFormData);
+                showDocPreview('regForm', regFormData, file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearRegForm() {
+            regFormData = null;
+            $('#regFormUpload').val('');
+            hideDocPreview('regForm');
+            $('#RegFormFile').val('');
+        }
+
+        function previewKraPin(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                kraPinData = e.target.result;
+                $('#KraPinFile').val(kraPinData);
+                showDocPreview('kraPin', kraPinData, file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearKraPin() {
+            kraPinData = null;
+            $('#kraPinUpload').val('');
+            hideDocPreview('kraPin');
+            $('#KraPinFile').val('');
+        }
+
+        function showDocPreview(prefix, dataUrl, fileName) {
+            if (!dataUrl) {
+                hideDocPreview(prefix);
+                return;
+            }
+
+            const isPdf = dataUrl.startsWith('data:application/pdf');
+            const isImage = dataUrl.startsWith('data:image/');
+
+            const $img = $('#' + prefix + 'PreviewImg');
+            const $pdfBox = $('#' + prefix + 'PdfBox');
+            const $pdfLink = $('#' + prefix + 'PdfLink');
+            const $dlLink = $('#' + prefix + 'DownloadLink');
+            const $fileName = $('#' + prefix + 'FileName');
+            const $preview = $('#' + prefix + 'Preview');
+
+            if (isPdf || (!isImage && !isPdf)) {
+                $img.hide().attr('src', '#');
+                $pdfBox.show();
+                $pdfLink.attr('href', dataUrl);
+                $dlLink.attr('href', dataUrl);
+                $fileName.text(fileName || 'document.pdf');
+            } else {
+                $pdfBox.hide();
+                $img.attr('src', dataUrl).show();
+            }
+
+            $preview.show();
+        }
+
+        function hideDocPreview(prefix) {
+            const $preview = $('#' + prefix + 'Preview');
+            const $img = $('#' + prefix + 'PreviewImg');
+            const $pdfBox = $('#' + prefix + 'PdfBox');
+            const $pdfLink = $('#' + prefix + 'PdfLink');
+            const $dlLink = $('#' + prefix + 'DownloadLink');
+            const $fileName = $('#' + prefix + 'FileName');
+
+            if ($preview.length) $preview.hide();
+            if ($img.length) $img.attr('src', '#').hide();
+            if ($pdfBox.length) $pdfBox.hide();
+            if ($pdfLink.length) $pdfLink.attr('href', '#');
+            if ($dlLink.length) $dlLink.attr('href', '#');
+            if ($fileName.length) $fileName.text('');
+        }
+
+        // ============================================================
+        // Init
+        // ============================================================
+        $(document).ready(function () {
+            const today = new Date().toISOString().split('T')[0];
+            $('#RegistrationDate').val(today);
+
+            generatePreviewMemberNumber();
+            toggleCorporateFields(true);
+
+            const companyCounty = '@Html.Raw(ViewBag.CompanyCounty)';
+            if (companyCounty) {
+                $('#Station').val(companyCounty);
+            }
+
+            $('#memberSearchInput').on('keyup', function () {
+                const searchTerm = $(this).val().trim();
+                if (searchTerm.length >= 2 || searchTerm.length === 0) {
+                    performServerSearch();
+                }
+            });
+
+            $('#statusFilter').on('change', function () { performServerSearch(); });
+            $('#sortBy').on('change', function () { sortDisplayedMembers(); });
+            $('#clearSearchBtn').on('click', function () { clearAllFilters(); });
+            $('#resetTableBtn').on('click', function () { resetTableToDefault(); });
+
+            $('#btnSave').on('click', function () { saveMember(); });
+            $('#btnUpdate').on('click', function () { updateMember(); });
+
+            $('#btnDelete').on('click', function () {
+                if (currentMemberNo) {
+                    deleteMember(currentMemberNo, $('#Surname').val() + ' ' + $('#OtherNames').val());
+                }
+            });
+
+            $('#btnNew').on('click', function () { resetForm(); });
+            $('#confirmDeleteBtn').on('click', function () { confirmDelete(); });
+
+            $('input[name="MembershipType"]').on('change', function () {
+                toggleCorporateFields();
+                validateAge();
+            });
+
+            $('input[name="RegistrationType"]').on('change', function () { syncDepartment(); });
+
+            $('#DateOfBirth').on('change', function () { calculateAge(); });
+            $('#RegistrationDate').on('change', function () { validateRegistrationDate(); });
+
+            $(document).on('click', '.select-btn', function () {
+                const row = $(this).closest('tr');
+                let memberNo = $(this).data('memberno');
+
+                if (!memberNo || memberNo === '') memberNo = $(this).attr('data-memberno');
+                if (!memberNo || memberNo === '') memberNo = row.find('td:eq(1)').text().trim();
+                if (!memberNo || memberNo === '') memberNo = row.data('memberno');
+
+                if (memberNo && memberNo !== '' && memberNo !== 'undefined' && memberNo !== 'null') {
+                    memberNo = memberNo.toString().trim();
+                    loadMemberForEdit(memberNo);
+                } else {
+                    showNotification('Could not identify member number. Please refresh the page and try again.', 'error');
+                }
+            });
+
+            syncDepartment();
+
+            $('#corporateCertPdfLink').on('click', function () {
+                const href = $(this).attr('href');
+                if (!href || href === '#') return;
+            });
+
+            $('#certViewerModal').on('hidden.bs.modal', function () {
+                $('#certViewerFrame').attr('src', '');
+            });
+
+            // ── NEXT OF KIN wiring ──
+            $('#nokCollapse').on('show.bs.collapse', function () { nokToggleChevron(true); });
+            $('#nokCollapse').on('hide.bs.collapse', function () { nokToggleChevron(false); });
+            $('#nokAddRowBtn').on('click', function () { nokAddBlankRow(); });
+            $('#nokTableBody').on('click', '.nok-remove', function () {
+                const idx = parseInt($(this).closest('tr').data('nok-index'));
+                if (isNaN(idx)) return;
+                nokRows.splice(idx, 1);
+                nokRenderRows();
+            });
+            $('#nokTableBody').on('change', '.nok-primary', function () {
+                const idx = parseInt($(this).closest('tr').data('nok-index'));
+                if (isNaN(idx)) return;
+                nokRows.forEach(function (r, i) { r.isPrimary = (i === idx); });
+                nokRenderRows();
+            });
+            $('#nokTableBody').on('input change', 'input', function () {
+                nokRecalcTotals();
+            });
+            nokRenderRows();
+
+            // ── CIG MEMBERS wiring ──
+            $('#cigMembersCollapse').on('show.bs.collapse', function () {
+                $('#cigMembersChevron').removeClass('fa-chevron-down').addClass('fa-chevron-up');
+            });
+            $('#cigMembersCollapse').on('hide.bs.collapse', function () {
+                $('#cigMembersChevron').removeClass('fa-chevron-up').addClass('fa-chevron-down');
+            });
+            $('#cigAddRowBtn').on('click', function () { cigAddRow(); });
+            $('#cigMembersBody').on('click', '.cig-remove', function () {
+                const idx = parseInt($(this).closest('tr').data('cig-index'));
+                if (isNaN(idx)) return;
+                if (confirm('Remove this sub-member from the list?')) {
+                    cigMembersData.splice(idx, 1);
+                    cigRenderRows();
+                }
+            });
+            $('#cigMembersBody').on('input change', 'input, select', function () {
+                cigRecalcFromDom();
+            });
+            cigRenderRows();
+        });
+
+        // ============================================================
+        // Helpers
+        // ============================================================
+        function generatePreviewMemberNumber() {
+            const currentValue = $('#DisplayMemberNo').val();
+            if (currentValue && currentValue.trim() !== '') return;
+
+            const now = new Date();
+            const months = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+            const monthInitial = months[now.getMonth()];
+            const year = now.getFullYear().toString().slice(-2);
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hour = String(now.getHours()).padStart(2, '0');
+            const minute = String(now.getMinutes()).padStart(2, '0');
+            const second = String(now.getSeconds()).padStart(2, '0');
+
+            const preview = `${monthInitial}${year}${month}${day}${hour}${minute}${second}`;
+            $('#DisplayMemberNo').val(preview);
+            $('#MemberNo').val(preview);
+        }
+
+        function performServerSearch() {
+            const searchTerm = $('#memberSearchInput').val().trim();
+            const statusFilter = $('#statusFilter').val();
+
+            if (searchTerm === '' && statusFilter === 'all') {
+                resetTableToDefault();
+                return;
+            }
+            if (searchTerm.length === 1) return;
+
+            showLoading(true);
+
+            $.ajax({
+                url: '/MemberMvc/SearchMembers',
+                type: 'GET',
+                data: { searchTerm: searchTerm, statusFilter: statusFilter },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        if (response.data && response.data.length > 0) {
+                            displaySearchResults(response.data);
+                            $('#searchResultInfo').show();
+                            $('#resultCount').text(response.data.length);
+                        } else {
+                            $('#membersTableBody').html(`
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted py-4">
+                                        <i class="fas fa-search"></i> No members found matching "<strong>${searchTerm}</strong>"
+                                    </td>
+                                </tr>
+                            `);
+                            $('#searchResultInfo').show();
+                            $('#resultCount').text('0');
+                        }
+                    } else {
+                        showNotification(response.message || 'Error searching members', 'error');
+                    }
+                },
+                error: function () {
+                    showLoading(false);
+                    showNotification('Error searching members. Please try again.', 'error');
+                }
+            });
+        }
+
+        function displaySearchResults(members) {
+            let html = '';
+            let counter = 1;
+
+            members.forEach(function (m) {
+                const fullName = m.fullName || ((m.surname || '') + ' ' + (m.otherNames || '')).trim();
+                const statusText = m.statusText || (m.status == 1 ? 'Active' : 'Inactive');
+                const statusClass = m.status == 1 ? 'bg-success' : 'bg-secondary';
+                const regDate = m.registrationDate ? new Date(m.registrationDate).toLocaleDateString('en-GB') : 'N/A';
+
+                html += `
+                    <tr data-memberno="${m.memberNo}"
+                        data-surname="${m.surname || ''}"
+                        data-othernames="${m.otherNames || ''}"
+                        data-idno="${m.idNo || ''}"
+                        data-phone="${m.phoneNo || ''}"
+                        data-email="${m.email || ''}"
+                        data-krapin="${m.kraPin || ''}"
+                        data-gender="${m.gender || ''}"
+                        data-dob="${m.dateOfBirth || ''}"
+                        data-age="${m.age || ''}"
+                        data-marital="${m.maritalStatus || ''}"
+                        data-station="${m.station || ''}"
+                        data-dept="${m.department || ''}"
+                        data-address="${m.presentAddress || ''}"
+                        data-cigcode="${m.cigcode || ''}"
+                        data-membershiptype="${m.membershipType || ''}"
+                        data-registrationtype="${m.registrationType || ''}"
+                        data-status="${m.status || ''}"
+                        data-status-text="${statusText}"
+                        data-regdate="${m.registrationDate || ''}"
+                        data-initialshares="${m.initialShares || 0}"
+                        data-photo="${m.photo || ''}"
+                        data-idfront="${m.idFrontImage || ''}"
+                        data-idback="${m.idBackImage || ''}"
+                        data-regform="${m.regFormFile || ''}"
+                        data-krapinfile="${m.kraPinFile || ''}">
+                        <td class="row-number">${counter}</td>
+                        <td><strong>${m.memberNo}</strong></td>
+                        <td class="member-name">${fullName}</td>
+                        <td class="member-idno">${m.idNo || ''}</td>
+                        <td class="member-phone">${m.phoneNo || ''}</td>
+                        <td class="member-email">${m.email || 'N/A'}</td>
+                        <td class="member-status">
+                            <span class="badge ${statusClass} status-badge">${statusText}</span>
+                        </td>
+                        <td class="member-date">${regDate}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-info select-btn w-100" data-memberno="${m.memberNo}">
+                                <i class="fas fa-edit"></i> Select
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                counter++;
+            });
+
+            $('#membersTableBody').html(html);
+        }
+
+        function resetTableToDefault() {
+            $('#memberSearchInput').val('');
+            $('#statusFilter').val('all');
+            $('#searchResultInfo').hide();
+            location.reload();
+        }
+
+        function sortDisplayedMembers() {
+            const sortBy = $('#sortBy').val();
+            const tbody = $('#membersTableBody');
+            const rows = tbody.find('tr:not(#noMembersRow)').get();
+            if (rows.length === 0) return;
+
+            rows.sort(function (a, b) {
+                let aVal, bVal;
+                switch (sortBy) {
+                    case 'name':
+                        aVal = $(a).find('td.member-name').text().toLowerCase();
+                        bVal = $(b).find('td.member-name').text().toLowerCase();
+                        break;
+                    case 'memberNo':
+                        aVal = $(a).find('td:eq(1)').text().toLowerCase();
+                        bVal = $(b).find('td:eq(1)').text().toLowerCase();
+                        break;
+                    case 'date':
+                        aVal = $(a).data('regdate') || '9999-12-31';
+                        bVal = $(b).data('regdate') || '9999-12-31';
+                        break;
+                    default:
+                        aVal = $(a).find('td.member-name').text().toLowerCase();
+                        bVal = $(b).find('td.member-name').text().toLowerCase();
+                }
+                return aVal.localeCompare(bVal);
+            });
+
+            $.each(rows, function (index, row) {
+                tbody.append(row);
+                $(row).find('.row-number').text(index + 1);
+            });
+        }
+
+        // ============================================================
+        // Load member for edit
+        // ============================================================
+        function loadMemberForEdit(memberNo) {
+            if (!memberNo || memberNo === 'undefined' || memberNo === 'null' || memberNo === '') {
+                showNotification('Invalid member number. Please try again.', 'error');
+                return;
+            }
+
+            memberNo = memberNo.toString().trim();
+            showLoading(true);
+
+            currentMemberNo = memberNo;
+            $('#MemberNo').val(memberNo);
+            $('#DisplayMemberNo').val(memberNo);
+            $('#DisplayMemberNo').prop('readonly', true);
+
+            const apiUrl = `/MemberMvc/GetMember?memberNo=${encodeURIComponent(memberNo)}`;
+
+            $.ajax({
+                url: apiUrl,
+                type: 'GET',
+                dataType: 'json',
+                success: function (response) {
+                    showLoading(false);
+
+                    if (response.success && response.member) {
+                        const m = response.member;
+
+                        $('#IdNo').val(m.idNo || '');
+                        $('#RegistrationDate').val(m.registrationDate || new Date().toISOString().split('T')[0]);
+                        $('#Surname').val(m.surname || '');
+                        $('#OtherNames').val(m.otherNames || '');
+                        $('#PhoneNo').val(m.phoneNo || '');
+                        $('#KraPin').val(m.kraPin || '');
+                        $('#Email').val(m.email || '');
+                        $('#Department').val(m.department || '');
+                        $('#Station').val(m.station || '');
+                        $('#PresentAddress').val(m.presentAddress || '');
+                        $('#Cigcode').val(m.cigcode || '');
+                        $('#Status').val(m.status || 'Active');
+
+                        if (m.membershipType === 'Corporate') {
+                            $('#MembershipType_Corporate').prop('checked', true);
+                            $('#MembershipType_Individual').prop('checked', false);
+                        } else {
+                            $('#MembershipType_Individual').prop('checked', true);
+                            $('#MembershipType_Corporate').prop('checked', false);
+                        }
+
+                        if (m.registrationType === 'Check-off') {
+                            $('#RegistrationType_CheckOff').prop('checked', true);
+                            $('#RegistrationType_NonCheckOff').prop('checked', false);
+                        } else {
+                            $('#RegistrationType_NonCheckOff').prop('checked', true);
+                            $('#RegistrationType_CheckOff').prop('checked', false);
+                        }
+
+                        syncDepartment();
+                        toggleCorporateFields(true);
+
+                        if (m.membershipType !== 'Corporate') {
+                            $('#Gender').val(m.gender || '');
+                            if (m.dateOfBirth) {
+                                $('#DateOfBirth').val(m.dateOfBirth);
+                                $('#Age').val(m.age || '');
+                            } else {
+                                $('#DateOfBirth').val('');
+                                $('#Age').val('');
+                            }
+                            $('#MaritalStatus').val(m.maritalStatus || '');
+                        }
+
+                        clearPhoto();
+                        clearIdFront();
+                        clearIdBack();
+                        clearCorporateCert();
+                        clearRegForm();
+                        clearKraPin();
+
+                        if (m.membershipType === 'Corporate') {
+                            const corpCert = m.corporateCert || m.photo || '';
+                            if (corpCert) {
+                                corporateCertData = corpCert;
+                                $('#CorporateCert').val(corpCert);
+
+                                let certFileName = 'certificate.pdf';
+                                if (corpCert.startsWith('data:application/pdf')) {
+                                    certFileName = 'certificate.pdf';
+                                } else if (corpCert.startsWith('data:image/')) {
+                                    certFileName = 'certificate.' + (corpCert.substring(11, corpCert.indexOf(';')) || 'png');
+                                } else {
+                                    certFileName = corpCert.split('/').pop().split('?')[0] || 'certificate';
+                                }
+
+                                showDocPreview('corporateCert', corpCert, certFileName);
+                            }
+                        } else {
+                            if (m.photo && m.photo !== '') {
+                                photoData = m.photo;
+                                $('#photoPreviewImg').attr('src', photoData);
+                                $('#photoPreview').show();
+                                $('#Photo').val(photoData);
+                            }
+                        }
+
+                        if (m.idFrontImage && m.idFrontImage !== '') {
+                            idFrontData = m.idFrontImage;
+                            $('#idFrontPreviewImg').attr('src', idFrontData);
+                            $('#idFrontPreview').show();
+                            $('#IdFrontImage').val(idFrontData);
+                        }
+
+                        if (m.idBackImage && m.idBackImage !== '') {
+                            idBackData = m.idBackImage;
+                            $('#idBackPreviewImg').attr('src', idBackData);
+                            $('#idBackPreview').show();
+                            $('#IdBackImage').val(idBackData);
+                        }
+
+                        if (m.regFormFile && m.regFormFile !== '') {
+                            regFormData = m.regFormFile;
+                            $('#RegFormFile').val(regFormData);
+                            showDocPreview('regForm', regFormData, 'member-registration-form');
+                        }
+
+                        if (m.kraPinFile && m.kraPinFile !== '') {
+                            kraPinData = m.kraPinFile;
+                            $('#KraPinFile').val(kraPinData);
+                            showDocPreview('kraPin', kraPinData, 'kra-pin-certificate');
+                        }
+
+                        $('#btnSave').hide();
+                        $('#btnUpdate').show();
+                        $('#btnDelete').show();
+
+                        if (m.hasContributions) {
+                            $('#DisplayMemberNo').prop('readonly', true)
+                                .attr('title', 'Member number cannot be changed — this member already has contributions on record.')
+                                .addClass('bg-light');
+                            $('#memberNoLockNote').remove();
+                            $('#DisplayMemberNo').after(`
+                                <small id="memberNoLockNote" class="text-danger d-block mt-1">
+                                    <i class="fas fa-lock"></i>
+                                    Member number is locked: this member already has
+                                    ${(m.contributionCount || 0) + (m.contribShareCount || 0)} contribution record(s).
+                                </small>
+                            `);
+                        } else {
+                            $('#DisplayMemberNo').prop('readonly', false)
+                                .removeAttr('title')
+                                .removeClass('bg-light');
+                            $('#memberNoLockNote').remove();
+                        }
+
+                        $('.select-btn').closest('tr').removeClass('table-primary');
+                        $(`.select-btn[data-memberno="${memberNo}"]`).closest('tr').addClass('table-primary');
+
+                        $('html, body').animate({
+                            scrollTop: $('.card-header.bg-success').offset().top - 20
+                        }, 500);
+
+                        showNotification('Member loaded for editing', 'success');
+
+                        // ── Load existing CIG sub-members for corporate ──
+                        if (m.membershipType === 'Corporate') {
+                            cigLoadForMember(memberNo);
+                        } else {
+                            cigClearRows();
+                        }
+                    } else {
+                        showNotification(response.message || 'Member not found.', 'error');
+                        resetForm();
+                    }
+
+                    // Load existing next-of-kin for this member (always runs)
+                    nokLoadForMember(memberNo);
+                },
+                error: function (xhr) {
+                    showLoading(false);
+                    let errorMsg = 'Error loading member data. ';
+                    if (xhr.status === 404) errorMsg += 'Member not found.';
+                    else errorMsg += 'Please try again.';
+                    showNotification(errorMsg, 'error');
+                    resetForm();
+                }
+            });
+        }
+
+        function calculateAgeFromDOB(dateOfBirth) {
+            if (!dateOfBirth) return null;
+            const birthDate = new Date(dateOfBirth);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) age--;
+            return age;
+        }
+
+        // ============================================================
+        // New (reset)
+        // ============================================================
+        function resetForm() {
+            currentMemberNo = null;
+            photoData = null;
+            idFrontData = null;
+            idBackData = null;
+            corporateCertData = null;
+            regFormData = null;
+            kraPinData = null;
+            isCorporateMode = false;
+
+            $('#MemberNo').val('');
+            $('#DisplayMemberNo').val('');
+            $('#IdNo').val('');
+            $('#Surname').val('');
+            $('#OtherNames').val('');
+            $('#PhoneNo').val('');
+            $('#KraPin').val('');
+            $('#Email').val('');
+            $('#Gender').val('');
+            $('#DateOfBirth').val('');
+            $('#Age').val('');
+            $('#MaritalStatus').val('');
+            $('#Department').val('');
+            $('#Station').val('');
+            $('#PresentAddress').val('');
+            $('#Cigcode').val('');
+            $('#Status').val('Active');
+
+            clearPhoto();
+            clearIdFront();
+            clearIdBack();
+            clearCorporateCert();
+            clearRegForm();
+            clearKraPin();
+
+            $('#DisplayMemberNo').prop('readonly', false)
+                .removeAttr('title')
+                .removeClass('bg-light');
+            $('#memberNoLockNote').remove();
+
+            $('#MembershipType_Individual').prop('checked', true);
+            $('#MembershipType_Corporate').prop('checked', false);
+            $('#RegistrationType_NonCheckOff').prop('checked', true);
+            $('#RegistrationType_CheckOff').prop('checked', false);
+
+            syncDepartment();
+
+            const today = new Date().toISOString().split('T')[0];
+            $('#RegistrationDate').val(today);
+
+            $('.text-danger').text('');
+            $('.input-validation-error').removeClass('input-validation-error');
+            $('.select-btn').closest('tr').removeClass('table-primary');
+
+            $('#btnSave').show();
+            $('#btnUpdate').hide();
+            $('#btnDelete').hide();
+
+            $('#personalDetailsRow').show();
+
+            toggleCorporateFields(true);
+
+            const companyCounty = @Html.Raw(Json.Serialize(ViewBag.CompanyCounty ?? ""));
+            if (companyCounty) {
+                $('#Station').val(companyCounty);
+            }
+
+            generatePreviewMemberNumber();
+
+            $('#memberSearchInput').val('');
+            $('#statusFilter').val('all');
+            $('#searchResultInfo').hide();
+
+            nokClearRows();
+            cigClearRows();
+        }
+
+        // ============================================================
+        // Validation
+        // ============================================================
+        function calculateAge() {
+            const dob = $('#DateOfBirth').val();
+            if (dob) {
+                const birthDate = new Date(dob);
+                const today = new Date();
+                let age = today.getFullYear() - birthDate.getFullYear();
+                const monthDiff = today.getMonth() - birthDate.getMonth();
+                if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) age--;
+                $('#Age').val(age);
+                validateAge();
+            } else {
+                $('#Age').val('');
+            }
+        }
+
+        function validateAge() {
+            const isCorporate = $('#MembershipType_Corporate').is(':checked');
+            if (isCorporate) {
+                $('#ageError').text('');
+                return true;
+            }
+
+            const age = parseInt($('#Age').val());
+            const ageErrorSpan = $('#ageError');
+
+            if (isNaN(age) || age <= 0) {
+                ageErrorSpan.text('');
+                return true;
+            }
+            if (age < 18) {
+                ageErrorSpan.text('Individual members must be 18 years or older.');
+                return false;
+            }
+            ageErrorSpan.text('');
+            return true;
+        }
+
+        function validateRegistrationDate() {
+            const regDate = $('#RegistrationDate').val();
+            const regDateError = $('#regDateError');
+            if (regDate) {
+                const selectedDate = new Date(regDate);
+                const today = new Date();
+                selectedDate.setHours(0, 0, 0, 0);
+                today.setHours(0, 0, 0, 0);
+                if (selectedDate > today) {
+                    regDateError.text('Registration date cannot be in the future.');
+                    return false;
+                }
+                regDateError.text('');
+                return true;
+            }
+            return true;
+        }
+
+        function validateForm() {
+            let isValid = true;
+            $('.text-danger').text('');
+            $('.input-validation-error').removeClass('input-validation-error');
+
+            if (!$('#Surname').val().trim()) {
+                $('#surnameError').text('Surname is required');
+                $('#Surname').addClass('input-validation-error');
+                isValid = false;
+            }
+            if (!$('#OtherNames').val().trim()) {
+                $('#othernamesError').text('Other Names are required');
+                $('#OtherNames').addClass('input-validation-error');
+                isValid = false;
+            }
+            if (!$('#IdNo').val().trim()) {
+                $('#idNoError').text('ID Number is required');
+                $('#IdNo').addClass('input-validation-error');
+                isValid = false;
+            }
+
+            const phone = $('#PhoneNo').val().trim();
+            if (!phone) {
+                $('#phoneError').text('Phone Number is required');
+                $('#PhoneNo').addClass('input-validation-error');
+                isValid = false;
+            } else if (!/^[0-9]{10,12}$/.test(phone.replace(/\D/g, ''))) {
+                $('#phoneError').text('Please enter a valid phone number (10-12 digits)');
+                $('#PhoneNo').addClass('input-validation-error');
+                isValid = false;
+            }
+
+            const email = $('#Email').val().trim();
+            if (email && !/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email)) {
+                $('#emailError').text('Please enter a valid email address');
+                $('#Email').addClass('input-validation-error');
+                isValid = false;
+            }
+
+            if (!validateRegistrationDate()) isValid = false;
+
+            if (!$('#MembershipType_Corporate').is(':checked')) {
+                if (!validateAge()) isValid = false;
+            }
+
+            return isValid;
+        }
+
+        // ============================================================
+        // SAVE
+        // ============================================================
+        function saveMember() {
+            if (!validateForm()) return;
+
+            showLoading(true);
+
+            const memberNo = $('#DisplayMemberNo').val().trim();
+            $('#MemberNo').val(memberNo);
+
+            const isCorporate = $('#MembershipType_Corporate').is(':checked');
+
+            const payload = {
+                MemberNo: memberNo || null,
+                IdNo: $('#IdNo').val(),
+                Surname: $('#Surname').val(),
+                OtherNames: $('#OtherNames').val(),
+                PhoneNo: $('#PhoneNo').val(),
+                KraPin: $('#KraPin').val(),
+                Email: $('#Email').val(),
+                Gender: $('#Gender').val(),
+                DateOfBirth: $('#DateOfBirth').val() || null,
+                Age: parseInt($('#Age').val()) || 0,
+                MaritalStatus: $('#MaritalStatus').val(),
+                Department: $('#Department').val(),
+                Station: $('#Station').val(),
+                PresentAddress: $('#PresentAddress').val(),
+                Cigcode: $('#Cigcode').val(),
+                MembershipType: $('input[name="MembershipType"]:checked').val(),
+                RegistrationType: $('input[name="RegistrationType"]:checked').val(),
+                Status: $('#Status').val(),
+                RegistrationDate: $('#RegistrationDate').val(),
+                InitialShares: parseFloat($('#InitialShares').val()) || 0,
+                CompanyCode: $('#CompanyCode').val(),
+                Photo: isCorporate ? (corporateCertData || null) : (photoData || null),
+                IdFrontImage: isCorporate ? null : (idFrontData || null),
+                IdBackImage: isCorporate ? null : (idBackData || null),
+                CorporateCert: isCorporate ? (corporateCertData || null) : null,
+                RegFormFile: regFormData || null,
+                KraPinFile: kraPinData || null
+            };
+
+            $.ajax({
+                url: '/MemberMvc/Create',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        const savedMemberNo = (response.member && response.member.memberNo) || memberNo;
+
+                        // Chain next-of-kin save, then corporate CIG save
+                        nokSaveForMember(savedMemberNo, 'create').then(function (nokResp) {
+                            if (!nokResp.success) {
+                                showNotification('Member saved, but next of kin failed: ' + nokResp.message, 'error');
+                                setTimeout(() => location.reload(), 2500);
+                                return;
+                            }
+
+                            cigSaveForMember(savedMemberNo, isCorporate).then(function (cigResp) {
+                                if (!cigResp.success) {
+                                    showNotification('Member saved, but CIG sub-members failed: ' + cigResp.message, 'error');
+                                } else if (nokRows.length > 0 || (isCorporate && cigMembersData.length > 0)) {
+                                    showNotification('Member, next of kin and CIG sub-members saved successfully.', 'success');
+                                } else {
+                                    showNotification(response.message, 'success');
+                                }
+                                setTimeout(() => location.reload(), 1500);
+                            });
+                        });
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function (xhr) {
+                    showLoading(false);
+                    let errorMsg = 'Error creating member';
+                    if (xhr.responseJSON && xhr.responseJSON.message) errorMsg = xhr.responseJSON.message;
+                    showNotification(errorMsg, 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // UPDATE
+        // ============================================================
+        function updateMember() {
+            if (!validateForm()) return;
+
+            let memberNumber = $('#MemberNo').val();
+            if (!memberNumber || memberNumber.trim() === '') {
+                showNotification('Member number is missing. Please re-select the member.', 'error');
+                return;
+            }
+
+            showLoading(true);
+
+            const isCorporate = $('#MembershipType_Corporate').is(':checked');
+            const formData = new FormData();
+
+            const editedMemberNo = $('#DisplayMemberNo').val().trim();
+            formData.append('MemberNo', editedMemberNo || memberNumber);
+            formData.append('IdNo', $('#IdNo').val() || '');
+            formData.append('RegistrationDate', $('#RegistrationDate').val() || new Date().toISOString().split('T')[0]);
+            formData.append('Surname', $('#Surname').val() || '');
+            formData.append('OtherNames', $('#OtherNames').val() || '');
+            formData.append('PhoneNo', $('#PhoneNo').val() || '');
+            formData.append('KraPin', $('#KraPin').val() || '');
+            formData.append('Email', $('#Email').val() || '');
+            formData.append('Gender', $('#Gender').val() || '');
+            formData.append('DateOfBirth', $('#DateOfBirth').val() || '');
+            formData.append('Age', parseInt($('#Age').val()) || 0);
+            formData.append('MaritalStatus', $('#MaritalStatus').val() || '');
+            formData.append('Department', $('#Department').val() || '');
+            formData.append('Station', $('#Station').val() || '');
+            formData.append('PresentAddress', $('#PresentAddress').val() || '');
+            formData.append('Cigcode', $('#Cigcode').val() || '');
+            formData.append('MembershipType', $('input[name="MembershipType"]:checked').val() || 'Individual');
+            formData.append('RegistrationType', $('input[name="RegistrationType"]:checked').val() || 'Ordinary Member');
+            formData.append('Status', $('#Status').val() || 'Active');
+            formData.append('CompanyCode', $('#CompanyCode').val() || '');
+
+            if (isCorporate) {
+                if (corporateCertData) formData.append('Photo', corporateCertData);
+                formData.append('CorporateCert', corporateCertData || '');
+                formData.append('IdFrontImage', '');
+                formData.append('IdBackImage', '');
+            } else {
+                if (photoData) formData.append('Photo', photoData);
+                if (idFrontData) formData.append('IdFrontImage', idFrontData);
+                if (idBackData) formData.append('IdBackImage', idBackData);
+                formData.append('CorporateCert', '');
+            }
+
+            if (regFormData) formData.append('RegFormFile', regFormData);
+            if (kraPinData) formData.append('KraPinFile', kraPinData);
+
+            $.ajax({
+                url: '/MemberMvc/Update',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        const savedMemberNo = (response.data && response.data.memberNo) || memberNumber;
+
+                        nokSaveForMember(savedMemberNo, 'update').then(function (nokResp) {
+                            if (!nokResp.success) {
+                                showNotification('Member updated, but next of kin failed: ' + nokResp.message, 'error');
+                                setTimeout(() => location.reload(), 2500);
+                                return;
+                            }
+
+                            cigSaveForMember(savedMemberNo, isCorporate).then(function (cigResp) {
+                                if (!cigResp.success) {
+                                    showNotification('Member updated, but CIG sub-members failed: ' + cigResp.message, 'error');
+                                } else if (nokRows.length > 0 || (isCorporate && cigMembersData.length > 0)) {
+                                    showNotification('Member, next of kin and CIG sub-members updated successfully.', 'success');
+                                } else {
+                                    showNotification(response.message, 'success');
+                                }
+                                setTimeout(() => location.reload(), 1500);
+                            });
+                        });
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function (xhr) {
+                    showLoading(false);
+                    let errorMsg = 'Error updating member';
+                    if (xhr.responseJSON && xhr.responseJSON.message) errorMsg = xhr.responseJSON.message;
+                    showNotification(errorMsg, 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // DELETE
+        // ============================================================
+        function deleteMember(memberNo, memberName) {
+            deleteMemberNo = memberNo;
+            deleteMemberName = memberName;
+            $('#deleteMemberName').text(memberName);
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            modal.show();
+        }
+
+        function confirmDelete() {
+            showLoading(true);
+
+            $.ajax({
+                url: `/MemberMvc/Delete/${deleteMemberNo}`,
+                type: 'DELETE',
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    $('#deleteModal').modal('hide');
+                    if (response.success) {
+                        showNotification(response.message, 'success');
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function (xhr) {
+                    showLoading(false);
+                    $('#deleteModal').modal('hide');
+                    let errorMsg = 'Error deleting member';
+                    if (xhr.responseJSON && xhr.responseJSON.message) errorMsg = xhr.responseJSON.message;
+                    showNotification(errorMsg, 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // UI utilities
+        // ============================================================
+        function clearAllFilters() {
+            $('#memberSearchInput').val('');
+            $('#statusFilter').val('all');
+            resetTableToDefault();
+            $('#memberSearchInput').focus();
+        }
+
+        function showNotification(message, type) {
+            const alertDiv = $(`
+                <div class="alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed top-0 end-0 m-3"
+                     style="z-index: 9999; min-width: 300px;" role="alert">
+                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check-circle' : 'info'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+            $('body').append(alertDiv);
+            setTimeout(() => alertDiv.fadeOut('slow', function () { $(this).remove(); }), 5000);
+        }
+
+        function showLoading(show) {
+            if (show) $('#loadingOverlay').fadeIn(200);
+            else $('#loadingOverlay').fadeOut(200);
+        }
+
+        // ============================================================
+        // NEXT OF KIN — UI helpers
+        // ============================================================
+        function nokEscapeHtml(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function nokRenderRows() {
+            const tbody = $('#nokTableBody');
+            tbody.empty();
+
+            if (nokRows.length === 0) {
+                tbody.append(`
+                    <tr id="nokEmptyRow">
+                        <td colspan="11" class="text-center text-muted py-3">
+                            <i class="fas fa-info-circle"></i>
+                            No next of kin added yet. Click <strong>Add Beneficiary</strong> below.
+                        </td>
+                    </tr>
+                `);
+            } else {
+                nokRows.forEach(function (row, idx) {
+                    tbody.append(`
+                        <tr data-nok-index="${idx}" data-nok-id="${row.id || ''}">
+                            <td><input type="text" class="form-control form-control-sm nok-fullname" value="${nokEscapeHtml(row.fullName)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm nok-relationship" value="${nokEscapeHtml(row.relationship)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm nok-phone" value="${nokEscapeHtml(row.phoneNo)}" /></td>
+                            <td><input type="email" class="form-control form-control-sm nok-email" value="${nokEscapeHtml(row.email)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm nok-idnumber" value="${nokEscapeHtml(row.idNumber)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm nok-employer" value="${nokEscapeHtml(row.employer)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm nok-occupation" value="${nokEscapeHtml(row.occupation)}" /></td>
+                            <td><input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm nok-percent text-end" value="${row.benefitPercentage > 0 ? row.benefitPercentage : ''}" /></td>
+                            <td><input type="number" min="1" class="form-control form-control-sm nok-priority text-end" value="${row.priorityOrder || 1}" /></td>
+                            <td class="text-center">
+                                <input type="radio" name="nokPrimary" class="form-check-input nok-primary" ${row.isPrimary ? 'checked' : ''} />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-outline-danger nok-remove" title="Remove">
+                                    <i class="fas fa-times"></i> Remove
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            }
+
+            $('#nokCountBadge').text(nokRows.length);
+            nokRecalcTotals();
+        }
+
+        function nokRecalcTotals() {
+            $('#nokTableBody tr[data-nok-index]').each(function () {
+                const idx = parseInt($(this).data('nok-index'));
+                if (isNaN(idx) || !nokRows[idx]) return;
+                nokRows[idx].fullName = $(this).find('.nok-fullname').val();
+                nokRows[idx].relationship = $(this).find('.nok-relationship').val();
+                nokRows[idx].phoneNo = $(this).find('.nok-phone').val();
+                nokRows[idx].email = $(this).find('.nok-email').val();
+                nokRows[idx].idNumber = $(this).find('.nok-idnumber').val();
+                nokRows[idx].employer = $(this).find('.nok-employer').val();
+                nokRows[idx].occupation = $(this).find('.nok-occupation').val();
+                nokRows[idx].benefitPercentage = parseFloat($(this).find('.nok-percent').val()) || 0;
+                nokRows[idx].priorityOrder = parseInt($(this).find('.nok-priority').val()) || 1;
+                nokRows[idx].isPrimary = $(this).find('.nok-primary').is(':checked');
+            });
+
+            const total = nokRows.reduce((s, r) => s + (Number(r.benefitPercentage) || 0), 0);
+            $('#nokTotalPercent')
+                .text(total.toFixed(2) + '%')
+                .removeClass('bg-secondary bg-success bg-danger bg-warning')
+                .addClass(total === 0 ? 'bg-secondary' : total > 100 ? 'bg-danger' : 'bg-success');
+
+            if (total > 100) $('#nokTotalWarning').show();
+            else $('#nokTotalWarning').hide();
+        }
+
+        function nokAddBlankRow() {
+            nokRows.push({
+                id: null,
+                fullName: '',
+                relationship: '',
+                phoneNo: '',
+                email: '',
+                idNumber: '',
+                employer: '',
+                occupation: '',
+                benefitPercentage: 0,
+                priorityOrder: nokRows.length + 1,
+                isPrimary: nokRows.length === 0
+            });
+            nokRenderRows();
+            $('#nokTableBody tr').last().find('.nok-fullname').trigger('focus');
+        }
+
+        function nokClearRows() {
+            nokRows = [];
+            nokLoaded = false;
+            nokRenderRows();
+        }
+
+        function nokValidateRows() {
+            const errors = [];
+            let total = 0;
+
+            nokRows.forEach(function (r, i) {
+                if (!r.fullName || !r.fullName.trim()) errors.push(`Beneficiary #${i + 1}: Full Name is required.`);
+                if (!r.relationship || !r.relationship.trim()) errors.push(`Beneficiary #${i + 1}: Relationship is required.`);
+                const pct = Number(r.benefitPercentage) || 0;
+                if (pct <= 0) errors.push(`Beneficiary #${i + 1}: Benefit % must be greater than 0.`);
+                total += pct;
+            });
+
+            if (total > 100) errors.push(`Total benefit % (${total.toFixed(2)}%) exceeds the 100% limit.`);
+            return { valid: errors.length === 0, errors, total };
+        }
+
+        function nokToggleChevron(expanded) {
+            const $chev = $('#nokChevron');
+            $chev.removeClass('fa-chevron-down fa-chevron-up')
+                .addClass(expanded ? 'fa-chevron-up' : 'fa-chevron-down');
+        }
+
+        // ============================================================
+        // NEXT OF KIN — server sync
+        // ============================================================
+        function nokLoadForMember(memberNo) {
+            if (!memberNo) return;
+
+            $.ajax({
+                url: '/MemberMvc/GetNextOfKeens',
+                type: 'GET',
+                data: { memberNo: memberNo },
+                dataType: 'json',
+                success: function (response) {
+                    if (response.success && Array.isArray(response.data)) {
+                        nokRows = response.data.map(function (r) {
+                            return {
+                                id: r.id,
+                                fullName: r.fullName || '',
+                                relationship: r.relationship || '',
+                                phoneNo: r.phoneNo || '',
+                                email: r.email || '',
+                                idNumber: r.idNumber || '',
+                                employer: r.employer || '',
+                                occupation: r.occupation || '',
+                                benefitPercentage: r.benefitPercentage || 0,
+                                priorityOrder: r.priorityOrder || 1,
+                                isPrimary: !!r.isPrimary
+                            };
+                        });
+                        nokLoaded = true;
+                        nokRenderRows();
+                    } else {
+                        nokRows = [];
+                        nokLoaded = true;
+                        nokRenderRows();
+                    }
+                },
+                error: function () {
+                    nokRows = [];
+                    nokLoaded = true;
+                    nokRenderRows();
+                }
+            });
+        }
+
+        function nokSaveForMember(memberNo, mode) {
+            return new Promise(function (resolve) {
+                if (!nokRows || nokRows.length === 0) {
+                    resolve({ success: true, message: 'No next of kin to save.' });
+                    return;
+                }
+
+                nokRecalcTotals();
+
+                const v = nokValidateRows();
+                if (!v.valid) {
+                    resolve({
+                        success: false,
+                        message: 'Next of Kin validation failed:\n- ' + v.errors.join('\n- ')
+                    });
+                    return;
+                }
+
+                const payload = {
+                    memberNo: memberNo,
+                    rows: nokRows.map(function (r) {
+                        return {
+                            id: r.id,
+                            fullName: r.fullName,
+                            relationship: r.relationship,
+                            phoneNo: r.phoneNo,
+                            email: r.email,
+                            idNumber: r.idNumber,
+                            employer: r.employer,
+                            occupation: r.occupation,
+                            benefitPercentage: Number(r.benefitPercentage) || 0,
+                            priorityOrder: Number(r.priorityOrder) || 1,
+                            isPrimary: !!r.isPrimary
+                        };
+                    })
+                };
+
+                $.ajax({
+                    url: '/MemberMvc/SaveNextOfKeens',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                    success: function (resp) { resolve(resp); },
+                    error: function (xhr) {
+                        let msg = 'Error saving next of kin.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+                        resolve({ success: false, message: msg });
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        // CIG MEMBERS — UI helpers
+        // ============================================================
+        function cigEscapeHtml(v) {
+            return String(v ?? '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function cigRenderRows() {
+            const tbody = $('#cigMembersBody');
+            tbody.empty();
+
+            if (cigMembersData.length === 0) {
+                tbody.append(`
+                    <tr id="cigEmptyRow">
+                        <td colspan="6" class="text-center text-muted py-3">
+                            <i class="fas fa-info-circle"></i>
+                            No sub-members added yet. Click <strong>Add Sub-Member</strong> below.
+                        </td>
+                    </tr>
+                `);
+            } else {
+                cigMembersData.forEach(function (row, idx) {
+                    tbody.append(`
+                        <tr data-cig-index="${idx}" data-cig-id="${row.id || ''}">
+                            <td><input type="text" class="form-control form-control-sm cig-surname" value="${cigEscapeHtml(row.sunname)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm cig-othernames" value="${cigEscapeHtml(row.othername)}" /></td>
+                            <td><input type="text" class="form-control form-control-sm cig-idno" value="${cigEscapeHtml(row.idNo)}" /></td>
+                            <td><input type="date" class="form-control form-control-sm cig-dob" value="${row.dob || ''}" /></td>
+                            <td>
+                                <select class="form-select form-select-sm cig-gender">
+                                    <option value="">--</option>
+                                    <option value="Male" ${row.gender === 'Male' ? 'selected' : ''}>Male</option>
+                                    <option value="Female" ${row.gender === 'Female' ? 'selected' : ''}>Female</option>
+                                </select>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-outline-danger cig-remove" title="Remove">
+                                    <i class="fas fa-times"></i> Remove
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            }
+
+            $('#cigMembersCountBadge').text(cigMembersData.length);
+            $('#cigRowsCount').text(cigMembersData.length);
+        }
+
+        function cigRecalcFromDom() {
+            $('#cigMembersBody tr[data-cig-index]').each(function () {
+                const idx = parseInt($(this).data('cig-index'));
+                if (isNaN(idx) || !cigMembersData[idx]) return;
+                cigMembersData[idx].sunname = $(this).find('.cig-surname').val();
+                cigMembersData[idx].othername = $(this).find('.cig-othernames').val();
+                cigMembersData[idx].idNo = $(this).find('.cig-idno').val();
+                cigMembersData[idx].dob = $(this).find('.cig-dob').val();
+                cigMembersData[idx].gender = $(this).find('.cig-gender').val();
+            });
+        }
+
+        function cigAddRow() {
+            cigMembersData.push({
+                id: null,
+                sunname: '',
+                othername: '',
+                idNo: '',
+                dob: '',
+                gender: ''
+            });
+            cigRenderRows();
+            $('#cigMembersBody tr').last().find('.cig-surname').trigger('focus');
+        }
+
+        function cigClearRows() {
+            cigMembersData = [];
+            cigMembersLoaded = false;
+            cigRenderRows();
+        }
+
+        function cigValidateRows() {
+            const errors = [];
+
+            cigMembersData.forEach(function (r, i) {
+                if (!r.sunname || !r.sunname.trim()) errors.push(`Sub-member #${i + 1}: Surname is required.`);
+                if (!r.othername || !r.othername.trim()) errors.push(`Sub-member #${i + 1}: Other Names are required.`);
+                if (!r.idNo || !r.idNo.trim()) errors.push(`Sub-member #${i + 1}: ID Number is required.`);
+            });
+
+            const ids = cigMembersData.map(m => (m.idNo || '').trim().toLowerCase()).filter(id => id);
+            const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+            if (dup.length > 0) {
+                errors.push(`Duplicate ID numbers: ${[...new Set(dup)].join(', ')}`);
+            }
+
+            return { valid: errors.length === 0, errors };
+        }
+
+        // ============================================================
+        // CIG MEMBERS — server sync
+        // ============================================================
+        function cigLoadForMember(memberNo) {
+            if (!memberNo) return;
+
+            $.ajax({
+                url: '/MemberMvc/GetCIGMembersByMember',
+                type: 'GET',
+                data: { memberNo: memberNo },
+                dataType: 'json',
+                success: function (response) {
+                    if (response.success && Array.isArray(response.data)) {
+                        cigMembersData = response.data.map(function (r) {
+                            return {
+                                id: r.id,
+                                sunname: r.sunname || '',
+                                othername: r.othername || '',
+                                idNo: r.idNo || '',
+                                dob: r.dob || '',
+                                gender: r.gender || ''
+                            };
+                        });
+                        cigMembersLoaded = true;
+                        cigRenderRows();
+                    } else {
+                        cigMembersData = [];
+                        cigMembersLoaded = true;
+                        cigRenderRows();
+                    }
+                },
+                error: function () {
+                    cigMembersData = [];
+                    cigMembersLoaded = true;
+                    cigRenderRows();
+                }
+            });
+        }
+
+        function cigSaveForMember(memberNo, isCorporate) {
+            return new Promise(function (resolve) {
+                // Non-corporate → nothing to save (and we don't want to clear
+                // rows that don't exist for this member).
+                if (!isCorporate) {
+                    resolve({ success: true, message: 'Not corporate — no CIG rows to save.' });
+                    return;
+                }
+
+                // If the user never loaded/added any CIG rows and none are present,
+                // just treat it as a no-op (don't accidentally delete existing rows).
+                if (cigMembersData.length === 0 && !cigMembersLoaded) {
+                    resolve({ success: true, message: 'No CIG rows to save.' });
+                    return;
+                }
+
+                if (cigMembersData.length === 0) {
+                    // Explicitly clearing all rows for this corporate
+                    const clearPayload = {
+                        memberNo: memberNo,
+                        rows: []
+                    };
+
+                    $.ajax({
+                        url: '/MemberMvc/SaveCIGMembers',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(clearPayload),
+                        headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                        success: function (resp) { resolve(resp); },
+                        error: function (xhr) {
+                            let msg = 'Error clearing CIG sub-members.';
+                            if (xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+                            resolve({ success: false, message: msg });
+                        }
+                    });
+                    return;
+                }
+
+                cigRecalcFromDom();
+
+                const v = cigValidateRows();
+                if (!v.valid) {
+                    resolve({
+                        success: false,
+                        message: 'CIG sub-member validation failed:\n- ' + v.errors.join('\n- ')
+                    });
+                    return;
+                }
+
+                const payload = {
+                    memberNo: memberNo,
+                    rows: cigMembersData.map(function (r) {
+                        return {
+                            id: r.id || null,
+                            sunname: r.sunname,
+                            othername: r.othername,
+                            idNo: r.idNo,
+                            dob: r.dob || null,
+                            gender: r.gender || null
+                        };
+                    })
+                };
+
+                $.ajax({
+                    url: '/MemberMvc/SaveCIGMembers',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(payload),
+                    headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                    success: function (resp) { resolve(resp); },
+                    error: function (xhr) {
+                        let msg = 'Error saving CIG sub-members.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) msg = xhr.responseJSON.message;
+                        resolve({ success: false, message: msg });
+                    }
+                });
+            });
+        }
+    </script>
+}

@@ -1,0 +1,506 @@
+﻿@model SACCOBlockChainSystem.Models.ViewModels.VerifyCodeVm
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/AdminLte/dist/assets/img/Easyblock.png" />
+    <title>Verify Your Login - EasySacco BlockChain System</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        /* ============================================================ */
+        /* BACKGROUND — identical to Login.cshtml                       */
+        /* ============================================================ */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-image: url('/images/LoginBackground.png');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 30px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+            body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                background: rgba(245, 247, 250, 0.55);
+                z-index: 0;
+                pointer-events: none;
+            }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+        }
+
+        .login-row {
+            display: flex;
+            min-height: 550px;
+        }
+
+        /* Left side - Image Section (identical to Login) */
+        .image-section {
+            flex: 1;
+            background: linear-gradient(145deg, #00AEEF 0%, #164799 100%);
+            padding: 30px 5px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .blockchain-badge {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.7rem;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .security-tagline {
+            color: white;
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .security-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+
+        .feature-pill {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 1px 8px;
+            color: white;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .feature-pill i {
+                color: #00ff9d;
+                font-size: 0.8rem;
+            }
+
+        .image-wrapper {
+            flex: 1;
+            display: flex;
+            border-radius: 5px;
+            align-items: flex-end;
+            justify-content: center;
+            margin-top: auto;
+            width: 100%;
+            padding: 0;
+        }
+
+            .image-wrapper img {
+                width: 100%;
+                height: auto;
+                border-radius: 5px;
+                max-height: none;
+                object-fit: cover;
+                display: block;
+            }
+
+        /* Right side - Form Section */
+        .form-section {
+            flex: 1;
+            background: white;
+            padding: 40px;
+            display: flex;
+            border-radius: 5px;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .brand-title {
+            color: #164799;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+
+        .brand-subtitle {
+            color: #6c757d;
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        /* OTP info badge */
+        .otp-badge {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+        }
+
+            .otp-badge .icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                background: linear-gradient(145deg, #00AEEF, #164799);
+                color: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                flex-shrink: 0;
+            }
+
+            .otp-badge .text {
+                font-size: 0.85rem;
+                color: #1e3a8a;
+                line-height: 1.3;
+            }
+
+        /* OTP input */
+        .otp-input {
+            letter-spacing: 0.6em;
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 14px 10px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            transition: all .3s;
+        }
+
+            .otp-input:focus {
+                border-color: #00AEEF;
+                box-shadow: 0 0 0 0.2rem rgba(0,174,239,0.15);
+            }
+
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+
+            .form-control:focus {
+                border-color: #00AEEF;
+                box-shadow: 0 0 0 0.2rem rgba(0, 174, 239, 0.15);
+            }
+
+        .btn-login {
+            background: linear-gradient(145deg, #00AEEF, #164799);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+            .btn-login:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(0, 174, 239, 0.2);
+            }
+
+            .btn-login:disabled {
+                opacity: 0.85;
+                cursor: not-allowed;
+            }
+
+            .btn-login .spinner-border-sm {
+                width: 1rem;
+                height: 1rem;
+                border-width: 0.15em;
+                vertical-align: -0.15em;
+            }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            color: #8f9bb3;
+            font-size: 0.8rem;
+        }
+
+        .validation-summary-errors {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #c53030;
+        }
+
+        /* Responsive styles — identical to Login */
+        @@media (max-width: 768px) {
+            .login-row {
+                flex-direction: column;
+                min-height: auto;
+            }
+
+            .image-section {
+                order: -1;
+                padding: 20px;
+                border-radius: 5px 5px 0 0;
+            }
+
+            .form-section {
+                padding: 30px 20px;
+                border-radius: 0 0 5px 5px;
+            }
+
+            body {
+                padding: 10px;
+            }
+
+            .security-tagline {
+                font-size: 1.4rem;
+            }
+
+            .image-wrapper img {
+                max-height: 200px;
+                object-fit: contain;
+            }
+        }
+
+        @@media (max-width: 480px) {
+            .form-section {
+                padding: 20px 15px;
+            }
+
+            .brand-title {
+                font-size: 1.5rem;
+            }
+
+            .security-features {
+                gap: 5px;
+            }
+
+            .feature-pill {
+                font-size: 0.6rem;
+                padding: 1px 6px;
+            }
+
+            .security-tagline {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-row">
+            <!-- LEFT — same image, badge, pills, logo as Login.cshtml -->
+            <div class="image-section">
+                <div class="blockchain-badge">
+                    <i class="fas fa-link"></i>
+                    <span>Powered by Amtech Reeds Limited</span>
+                </div>
+
+                <div class="security-tagline">
+                    One Last Step. Verify It's You.
+                </div>
+
+                <div class="security-features">
+                    <span class="feature-pill">
+                        <i class="fas fa-shield-alt"></i> End-to-End Encryption
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-link"></i> Immutable Ledger
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-fingerprint"></i> Digital Signatures
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-clock"></i> Timestamped Records
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-database"></i> Decentralized Storage
+                    </span>
+                    <span class="feature-pill">
+                        <i class="fas fa-check-circle"></i> Smart Contracts
+                    </span>
+                </div>
+
+                <div class="image-wrapper">
+                    <img src="~/images/AmtechLogo.png" alt="Blockchain Secure Verification" />
+                </div>
+            </div>
+
+            <!-- RIGHT — OTP form -->
+            <div class="form-section">
+                <h2 class="brand-title">EasySacco MIS</h2>
+                <p class="brand-subtitle">BlockChain System — Verify Your Login</p>
+
+                <div class="otp-badge">
+                    <div class="icon"><i class="fas fa-envelope-open-text"></i></div>
+                    <div class="text">
+                        Code sent to
+                        @if (!string.IsNullOrEmpty(Model?.Email))
+                        {
+                            <strong>@Model.Email</strong>
+                        }
+                        else
+                        {
+                            <strong>your registered email</strong>
+                        }
+                        . Valid for 10 minutes.
+                    </div>
+                </div>
+
+                <form asp-action="LoginOtp" method="post" id="otpForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Username" />
+                    <input type="hidden" asp-for="Email" />
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="validation-summary-errors">
+                            <ul class="mb-0">
+                                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <li>@err.ErrorMessage</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="mb-4">
+                        <label asp-for="Code" class="form-label fw-semibold d-block text-center mb-2">
+                            6-Digit Verification Code
+                        </label>
+                        <input asp-for="Code"
+                               id="otpInput"
+                               class="form-control otp-input"
+                               inputmode="numeric"
+                               maxlength="6"
+                               pattern="\d{6}"
+                               placeholder="••••••"
+                               required
+                               autofocus />
+                        <span asp-validation-for="Code" class="text-danger small d-block text-center mt-2"></span>
+                    </div>
+
+                    <button type="submit" class="btn-login" id="verifyBtn">
+                        <span id="verifyBtnContent">
+                            <i class="fas fa-check-circle me-2"></i>Verify &amp; Continue
+                        </span>
+                    </button>
+
+                    <div class="text-center mt-3">
+                        <a asp-action="Login" class="text-decoration-none">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Login
+                        </a>
+                    </div>
+
+                    <div class="footer-note">
+                        <i class="fas fa-lock me-1"></i>
+                        Protected by blockchain encryption
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        (function () {
+            var input = document.getElementById('otpInput');
+            input.addEventListener('input', function () {
+                this.value = this.value.replace(/\D/g, '').slice(0, 6);
+            });
+
+            document.getElementById('otpForm').addEventListener('submit', function (e) {
+                if (input.value.length !== 6) {
+                    e.preventDefault();
+                    input.classList.add('is-invalid');
+                    return false;
+                }
+                var btn = document.getElementById('verifyBtn');
+                btn.disabled = true;
+                document.getElementById('verifyBtnContent').innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Verifying...';
+                return true;
+            });
+
+            // Re-enable on Back
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    var btn = document.getElementById('verifyBtn');
+                    btn.disabled = false;
+                    document.getElementById('verifyBtnContent').innerHTML =
+                        '<i class="fas fa-check-circle me-2"></i>Verify &amp; Continue';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,631 @@
+﻿@model List<SACCOBlockChainSystem.Models.DTOs.LoanSummaryDTO>
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Loans Management";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var pageLoans = Model;
+    var totalLoans = (int)(ViewBag.TotalItems ?? pageLoans.Count);
+
+    int countPending = (int)(ViewBag.CountPending ?? 0);
+    int countActive = (int)(ViewBag.CountActive ?? 0);
+    int countApproved = (int)(ViewBag.CountApproved ?? 0);
+    int countCompleted = (int)(ViewBag.CountCompleted ?? 0);
+    int countRejected = (int)(ViewBag.CountRejected ?? 0);
+
+    decimal totalPrincipal = (decimal)(ViewBag.TotalPrincipal ?? 0m);
+    decimal totalApproved = (decimal)(ViewBag.TotalApproved ?? 0m);
+    decimal totalOutstanding = (decimal)(ViewBag.TotalOutstanding ?? 0m);
+
+    int currentPage = (int)(ViewBag.CurrentPage ?? 1);
+    int totalPages = (int)(ViewBag.TotalPages ?? 1);
+    int pageSize = (int)(ViewBag.PageSize ?? 10);
+
+    // Read the current filter values (echoed back from the controller)
+    string currentSearch = ViewBag.SearchTerm as string ?? "";
+    string currentStatus = ViewBag.Status as string ?? "";
+    DateTime? currentFromDate = ViewBag.FromDate as DateTime?;
+    DateTime? currentToDate = ViewBag.ToDate as DateTime?;
+
+    var isSuperAdmin = User.IsInRole("Super Admin") || User.IsInRole("SuperAdmin");
+    var isLoanOfficer = User.IsInRole("LoanOfficer");
+    var isFinanceOfficer = User.IsInRole("Finance Officer");
+
+    bool hasAnyFilter = !string.IsNullOrWhiteSpace(currentSearch)
+                     || !string.IsNullOrWhiteSpace(currentStatus)
+                     || currentFromDate.HasValue
+                     || currentToDate.HasValue;
+
+    int firstPage = Math.Max(1, currentPage - 2);
+    int lastPage = Math.Min(totalPages, currentPage + 2);
+}
+
+@section Styles {
+    <style>
+        .summary-card {
+            transition: transform 0.2s;
+            border-left: 4px solid transparent;
+        }
+
+            .summary-card:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            }
+
+        .filter-section {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .table-actions .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .table-actions .btn-group {
+            gap: 4px;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(0,0,0,0.02);
+        }
+
+        .table td.text-end.text-danger {
+            font-weight: 600;
+        }
+
+        .table td.text-end.text-success {
+            font-weight: 600;
+        }
+
+        .table td.text-end.text-info {
+            font-weight: 600;
+        }
+
+        .nav-pills .nav-link {
+            color: #495057;
+        }
+
+            .nav-pills .nav-link.active {
+                background-color: #0d6efd;
+                color: white;
+            }
+
+            .nav-pills .nav-link .badge {
+                font-size: 0.7rem;
+            }
+
+        .filter-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #495057;
+        }
+
+        .no-results-found {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+            .no-results-found i {
+                font-size: 3rem;
+                color: #dee2e6;
+            }
+
+        .filter-summary {
+            background-color: #e7f3ff;
+            border-radius: 6px;
+            padding: 8px 15px;
+            margin-bottom: 10px;
+        }
+
+            .filter-summary .badge-filter {
+                background-color: #0d6efd;
+                color: white;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 0.75rem;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                margin: 2px 4px;
+            }
+
+                .filter-summary .badge-filter a {
+                    color: white;
+                    text-decoration: none;
+                    font-weight: bold;
+                    margin-left: 4px;
+                }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            border-top: 1px solid #eee;
+            background: #fafafa;
+        }
+
+        .pagination .page-link {
+            color: #0d6efd;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+    </style>
+}
+
+<!-- Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center">
+                <a asp-action="Index" asp-controller="Home" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+                <h2 class="page-title mb-0">
+                    <i class="bi bi-files me-2"></i>Loans Management
+                </h2>
+            </div>
+            <div>
+                <a asp-action="Apply" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-2"></i>New Loan Application
+                </a>
+                <a asp-action="ExportAllLoans"
+                   asp-route-searchTerm="@currentSearch"
+                   asp-route-status="@currentStatus"
+                   asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                   asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))"
+                   class="btn btn-outline-success ms-2">
+                    <i class="bi bi-file-excel me-2"></i>Export @(hasAnyFilter ? "Filtered" : "All")
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts -->
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Summary Cards — computed on FILTERED set -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card summary-card border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-1">@(hasAnyFilter ? "Filtered Loans" : "Total Loans")</h6>
+                        <h4 class="mb-0">@totalLoans</h4>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-files fs-4 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card summary-card border-success">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Total Principal</h6>
+                <h5 class="mb-0">KES @totalPrincipal.ToString("N0")</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card summary-card border-warning">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Total Approved</h6>
+                <h5 class="mb-0">KES @totalApproved.ToString("N0")</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card summary-card border-danger">
+            <div class="card-body">
+                <h6 class="text-muted mb-1">Total Outstanding</h6>
+                <h5 class="mb-0">KES @totalOutstanding.ToString("N0")</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Tabs — these are LINKS now, they reload the page with ?status=... -->
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(string.IsNullOrEmpty(currentStatus) ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            All Loans <span class="badge bg-secondary ms-2">@ViewBag.CountAll</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentStatus == "pending" ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-status="pending"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            Pending <span class="badge bg-warning ms-2">@countPending</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentStatus == "active" ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-status="active"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            Active <span class="badge bg-success ms-2">@countActive</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentStatus == "approved" ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-status="approved"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            Approved <span class="badge bg-info ms-2">@countApproved</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentStatus == "completed" ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-status="completed"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            Completed <span class="badge bg-secondary ms-2">@countCompleted</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(currentStatus == "rejected" ? "active" : "")"
+           asp-action="AllLoans"
+           asp-route-status="rejected"
+           asp-route-searchTerm="@currentSearch"
+           asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+           asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+            Rejected <span class="badge bg-danger ms-2">@countRejected</span>
+        </a>
+    </li>
+</ul>
+
+<!-- Filter Section (submits to server) -->
+<div class="filter-section">
+    <h5 class="mb-3">
+        <i class="bi bi-funnel me-2"></i>Filter Loans (applies to all pages)
+        @if (hasAnyFilter)
+        {
+            <a asp-action="AllLoans" class="btn btn-sm btn-outline-danger float-end">
+                <i class="bi bi-x-circle me-1"></i>Clear All
+            </a>
+        }
+    </h5>
+
+    <form method="get" asp-action="AllLoans">
+        <input type="hidden" name="status" value="@currentStatus" />
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="filter-label">Search (Loan No / Member No / Name)</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="searchTerm" value="@currentSearch" class="form-control"
+                           placeholder="e.g. L001, M123, John" />
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="filter-label">From Date</label>
+                <input type="date" name="fromDate" value="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                       class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="filter-label">To Date</label>
+                <input type="date" name="toDate" value="@(currentToDate?.ToString("yyyy-MM-dd"))"
+                       class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="filter-label">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Draft" selected="@(currentStatus == "Draft")">Draft</option>
+                    <option value="Submitted" selected="@(currentStatus == "Submitted")">Submitted</option>
+                    <option value="UnderAppraisal" selected="@(currentStatus == "UnderAppraisal")">Under Appraisal</option>
+                    <option value="Approved" selected="@(currentStatus == "Approved")">Approved</option>
+                    <option value="Endorsed" selected="@(currentStatus == "Endorsed")">Endorsed</option>
+                    <option value="Rejected" selected="@(currentStatus == "Rejected")">Rejected</option>
+                    <option value="Disbursed" selected="@(currentStatus == "Disbursed")">Disbursed</option>
+                    <option value="Closed" selected="@(currentStatus == "Closed")">Closed</option>
+                    <option value="WrittenOff" selected="@(currentStatus == "WrittenOff")">Written Off</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-search me-2"></i>Apply
+                </button>
+            </div>
+        </div>
+
+        @if (hasAnyFilter)
+        {
+            <div class="filter-summary mt-3">
+                <div class="d-flex align-items-center flex-wrap">
+                    <span class="me-2"><strong>Active Filters:</strong></span>
+
+                    @if (!string.IsNullOrWhiteSpace(currentSearch))
+                    {
+                        <span class="badge-filter">
+                            Search: @currentSearch
+                            <a asp-action="AllLoans"
+                               asp-route-status="@currentStatus"
+                               asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                               asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">&times;</a>
+                        </span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(currentStatus))
+                    {
+                        <span class="badge-filter">
+                            Status: @currentStatus
+                            <a asp-action="AllLoans"
+                               asp-route-searchTerm="@currentSearch"
+                               asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                               asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">&times;</a>
+                        </span>
+                    }
+                    @if (currentFromDate.HasValue)
+                    {
+                        <span class="badge-filter">
+                            From: @currentFromDate.Value.ToString("yyyy-MM-dd")
+                            <a asp-action="AllLoans"
+                               asp-route-searchTerm="@currentSearch"
+                               asp-route-status="@currentStatus"
+                               asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">&times;</a>
+                        </span>
+                    }
+                    @if (currentToDate.HasValue)
+                    {
+                        <span class="badge-filter">
+                            To: @currentToDate.Value.ToString("yyyy-MM-dd")
+                            <a asp-action="AllLoans"
+                               asp-route-searchTerm="@currentSearch"
+                               asp-route-status="@currentStatus"
+                               asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))">&times;</a>
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+    </form>
+</div>
+
+<!-- Loans Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            Loans List — Page @currentPage of @totalPages
+        </h5>
+        <span class="badge bg-primary">@totalLoans matching loan(s)</span>
+    </div>
+    <div class="card-body p-0">
+        @if (pageLoans.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 120px;">Loan No</th>
+                            <th style="min-width: 160px;">Member</th>
+                            <th style="min-width: 120px;">Loan Type</th>
+                            <th class="text-end" style="min-width: 120px;">Max Eligible</th>
+                            <th class="text-end" style="min-width: 120px;">Approved</th>
+                            <th class="text-end" style="min-width: 130px;">Outstanding</th>
+                            <th style="min-width: 110px;">Date</th>
+                            <th style="min-width: 200px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var loan in pageLoans)
+                        {
+                            var maxLoanAmount = loan.MaxLoanamt > 0 ? loan.MaxLoanamt : loan.PrincipalAmount;
+                            var approvedAmount = loan.ApprovedAmount > 0 ? loan.ApprovedAmount : loan.PrincipalAmount;
+                            var outstandingBalance = loan.OutstandingBalance;
+                            var outstandingClass = outstandingBalance > 0 ? "text-danger fw-bold" : "text-success fw-bold";
+                            var outstandingDisplay = outstandingBalance > 0 ? $"KES {outstandingBalance:N0}" : "KES 0";
+
+                            <tr>
+                                <td><strong>@loan.LoanNo</strong></td>
+                                <td>
+                                    <div>@loan.MemberName</div>
+                                    <small class="text-muted">@loan.MemberNo</small>
+                                </td>
+                                <td>@loan.LoanType</td>
+                                <td class="text-end text-info fw-bold">KES @maxLoanAmount.ToString("N0")</td>
+                                <td class="text-end text-primary fw-bold">KES @approvedAmount.ToString("N0")</td>
+                                <td class="text-end @outstandingClass">@outstandingDisplay</td>
+                                <td>@loan.ApplicationDate.ToString("dd/MM/yyyy")</td>
+                                <td class="table-actions">
+                                    <div class="btn-group">
+                                        <a asp-action="Details" asp-route-loanNo="@loan.LoanNo"
+                                           class="btn btn-sm btn-outline-primary" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        @if (loan.LoanStatus == "Draft" || loan.LoanStatus == "Submitted")
+                                        {
+                                            <a asp-action="AssignGuarantor" asp-route-loanNo="@loan.LoanNo"
+                                               class="btn btn-sm btn-outline-warning" title="Assign Guarantors">
+                                                <i class="bi bi-people"></i>
+                                            </a>
+                                        }
+
+                                        @if (loan.LoanStatus == "Submitted")
+                                        {
+                                            <a asp-action="Appraise" asp-route-loanNo="@loan.LoanNo"
+                                               class="btn btn-sm btn-outline-info" title="Appraise">
+                                                <i class="bi bi-clipboard-check"></i>
+                                            </a>
+                                        }
+
+                                        @if (loan.LoanStatus == "Approved")
+                                        {
+                                            <a asp-action="Endorse" asp-route-loanNo="@loan.LoanNo"
+                                               class="btn btn-sm btn-outline-info" title="Endorse">
+                                                <i class="bi bi-calendar-check"></i>
+                                            </a>
+                                        }
+
+                                        @if (loan.LoanStatus == "Endorsed" && (isSuperAdmin || isLoanOfficer || isFinanceOfficer))
+                                        {
+                                            <a asp-action="Disburse" asp-route-loanNo="@loan.LoanNo"
+                                               class="btn btn-sm btn-outline-success" title="Disburse">
+                                                <i class="bi bi-cash-stack"></i>
+                                            </a>
+                                        }
+
+                                        @if (loan.LoanStatus == "Disbursed" || loan.LoanStatus == "Endorsed")
+                                        {
+                                            <a asp-action="Repay" asp-route-loanNo="@loan.LoanNo"
+                                               class="btn btn-sm btn-outline-primary" title="Make Payment">
+                                                <i class="bi bi-arrow-left-right"></i>
+                                            </a>
+                                        }
+
+                                        <a asp-action="Schedule" asp-route-loanNo="@loan.LoanNo"
+                                           class="btn btn-sm btn-outline-secondary" title="View Schedule">
+                                            <i class="bi bi-table"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination — carries filters on every link -->
+            @if (totalPages > 1)
+            {
+                <div class="pagination-bar">
+                    <div class="text-muted small">
+                        Showing @(((currentPage - 1) * pageSize) + 1)–@(Math.Min(currentPage * pageSize, totalLoans)) of @totalLoans loans
+                    </div>
+
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="AllLoans"
+                                   asp-route-page="1"
+                                   asp-route-searchTerm="@currentSearch"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                                   asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+                                    <i class="bi bi-chevron-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="AllLoans"
+                                   asp-route-page="@(currentPage - 1)"
+                                   asp-route-searchTerm="@currentSearch"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                                   asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+
+                            @for (int p = firstPage; p <= lastPage; p++)
+                            {
+                                <li class="page-item @(p == currentPage ? "active" : "")">
+                                    <a class="page-link" asp-action="AllLoans"
+                                       asp-route-page="@p"
+                                       asp-route-searchTerm="@currentSearch"
+                                       asp-route-status="@currentStatus"
+                                       asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                                       asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">@p</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="AllLoans"
+                                   asp-route-page="@(currentPage + 1)"
+                                   asp-route-searchTerm="@currentSearch"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                                   asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="AllLoans"
+                                   asp-route-page="@totalPages"
+                                   asp-route-searchTerm="@currentSearch"
+                                   asp-route-status="@currentStatus"
+                                   asp-route-fromDate="@(currentFromDate?.ToString("yyyy-MM-dd"))"
+                                   asp-route-toDate="@(currentToDate?.ToString("yyyy-MM-dd"))">
+                                    <i class="bi bi-chevron-double-right"></i>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-files fs-1 text-muted"></i>
+                <p class="text-muted mt-3">
+                    @(hasAnyFilter ? "No loans match the current filters." : "No loans found")
+                </p>
+                @if (hasAnyFilter)
+                {
+                    <a asp-action="AllLoans" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-1"></i>Clear Filters
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Apply" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-2"></i>Create New Loan
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // No client-side filtering needed anymore — everything is server-side.
+        // We only handle the small UX niceties:
+        $(document).ready(function () {
+            // Auto-submit the filter form on "Enter"
+            $('input[name="searchTerm"]').on('keypress', function (e) {
+                if (e.which === 13) {
+                    $(this).closest('form').submit();
+                }
+            });
+        });
+    </script>
+}

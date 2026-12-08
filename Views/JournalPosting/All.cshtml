@@ -1,0 +1,330 @@
+﻿@model List<SACCOBlockChainSystem.Controllers.JournalRowDto>
+@{
+    ViewData["Title"] = "All Journals";
+    var companyName = ViewBag.CompanyName as string ?? "Main SACCO";
+    var currentPage = (int)(ViewBag.CurrentPage ?? 1);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 50);
+    var totalItems = (int)(ViewBag.TotalItems ?? 0);
+    var accounts = ViewBag.Accounts as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    var status = ViewBag.Status as string ?? "All";
+
+    // Nullable dates — empty string means "no filter"
+    var fromVal = ViewBag.FromDate is DateTime f ? f.ToString("yyyy-MM-dd") : "";
+    var toVal = ViewBag.ToDate is DateTime t ? t.ToString("yyyy-MM-dd") : "";
+
+    // Preserve current filters when paginating
+    var voucherNoFilter = (string?)ViewBag.VoucherNo ?? "";
+    var memberNoFilter = (string?)ViewBag.MemberNo ?? "";
+    var loanNoFilter = (string?)ViewBag.LoanNo ?? "";
+    var accountNoFilter = (string?)ViewBag.AccountNo ?? "";
+
+    string BuildQuery(int p, int ps) =>
+        $"?page={p}&pageSize={ps}&status={Uri.EscapeDataString(status)}" +
+        $"&fromDate={fromVal}&toDate={toVal}" +
+        $"&voucherNo={Uri.EscapeDataString(voucherNoFilter)}" +
+        $"&memberNo={Uri.EscapeDataString(memberNoFilter)}" +
+        $"&loanNo={Uri.EscapeDataString(loanNoFilter)}" +
+        $"&accountNo={Uri.EscapeDataString(accountNoFilter)}";
+
+    // Convenience for the "Show all" link (keeps current filters)
+    var showAllQuery = BuildQuery(1, 0);
+
+    // Convenience for the "Reset" link
+    const string resetQuery = "";
+}
+
+<div class="container-fluid mt-3">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-0"><i class="bi bi-journal-text"></i> All Journals</h2>
+        </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="row g-2 mb-3">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-2">
+                    <div class="small text-muted">Lines</div>
+                    <div class="fs-4 fw-bold">@ViewBag.CountAll</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-2">
+                    <div class="small text-muted">Posted</div>
+                    <div class="fs-4 fw-bold text-success">@ViewBag.CountPosted</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-2">
+                    <div class="small text-muted">Draft</div>
+                    <div class="fs-4 fw-bold text-warning">@ViewBag.CountDraft</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-2">
+                    <div class="small text-muted">Total DR / CR</div>
+                    <div class="fw-bold">
+                        @(((decimal)(ViewBag.SumDebit ?? 0m)).ToString("N2"))
+                        <span class="text-muted">/</span>
+                        @(((decimal)(ViewBag.SumCredit ?? 0m)).ToString("N2"))
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" asp-action="All" class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-2">
+                    <label class="form-label small">From</label>
+                    <input type="date" name="fromDate" class="form-control form-control-sm" value="@fromVal" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">To</label>
+                    <input type="date" name="toDate" class="form-control form-control-sm" value="@toVal" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="All" selected="@(status == "All")">All</option>
+                        <option value="Draft" selected="@(status == "Draft")">Draft</option>
+                        <option value="Posted" selected="@(status == "Posted")">Posted</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Account</label>
+                    <select name="accountNo" class="form-select form-select-sm">
+                        <option value="">— Any —</option>
+                        @foreach (var a in accounts)
+                        {
+                            var sel = accountNoFilter == (string)a.AccNo;
+                            <option value="@a.AccNo" selected="@sel">@a.AccNo - @a.Glaccname</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Page size</label>
+                    <select name="pageSize" class="form-select form-select-sm">
+                        <option value="25" selected="@(pageSize == 25)">25 / page</option>
+                        <option value="50" selected="@(pageSize == 50)">50 / page</option>
+                        <option value="100" selected="@(pageSize == 100)">100 / page</option>
+                        <option value="0" selected="@(pageSize == totalItems && totalItems > 100)">Show all</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm me-2">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    <a asp-action="All" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
+                    <a href="@showAllQuery" class="btn btn-outline-success btn-sm ms-2"
+                       title="Show every line for the current filters on one page">
+                        <i class="bi bi-collection"></i> Show all
+                    </a>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">#</th>
+                            <th>Voucher No</th>
+                            <th>Date</th>
+                            <th>Account</th>
+                            <th>Narration</th>
+                            <th>Member</th>
+                            <th>Loan</th>
+                            <th class="text-center">Type</th>
+                            <th class="text-end">Debit</th>
+                            <th class="text-end">Credit</th>
+                            <th class="text-center">Status</th>
+                            <th>Created</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="13" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                                    No journal lines found for the selected filters.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var row in Model)
+                            {
+                                <tr>
+                                    <td class="text-muted small">@row.LineId</td>
+                                    <td>
+                                        <a asp-action="View" asp-route-voucherNo="@row.VoucherNo"
+                                           class="fw-semibold text-decoration-none">
+                                            @row.VoucherNo
+                                        </a>
+                                    </td>
+                                    <td>@row.VoucherDate.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <div class="fw-semibold">@row.AccountNo</div>
+                                        <div class="small text-muted">@row.AccountName</div>
+                                    </td>
+                                    <td class="text-truncate" style="max-width: 240px;" title="@row.Narration">
+                                        @row.Narration
+                                    </td>
+                                    <td>@(string.IsNullOrEmpty(row.MemberNo) ? "—" : row.MemberNo)</td>
+                                    <td>@(string.IsNullOrEmpty(row.LoanNo) || row.LoanNo == "0" ? "—" : row.LoanNo)</td>
+                                    <td class="text-center">
+                                        @if (row.TransType == "DR")
+                                        {
+                                            <span class="badge bg-success">DR</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">CR</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">@(row.Debit > 0 ? row.Debit.ToString("N2") : "")</td>
+                                    <td class="text-end">@(row.Credit > 0 ? row.Credit.ToString("N2") : "")</td>
+                                    <td class="text-center">
+                                        @if (row.Posted)
+                                        {
+                                            <span class="badge bg-success">Posted</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">Draft</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="small">@row.CreatedBy</div>
+                                        <div class="small text-muted">
+                                            @(row.CreatedDate?.ToString("dd/MM/yy HH:mm") ?? "—")
+                                        </div>
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        <a asp-action="View" asp-route-voucherNo="@row.VoucherNo"
+                                           class="btn btn-sm btn-outline-info" title="View voucher">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (!row.Posted)
+                                        {
+                                            <a asp-action="Edit" asp-route-voucherNo="@row.VoucherNo"
+                                               class="btn btn-sm btn-outline-primary" title="Edit voucher">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-success btn-post"
+                                                    data-voucher="@row.VoucherNo"
+                                                    title="Post voucher">
+                                                <i class="bi bi-check2-circle"></i>
+                                            </button>
+                                        }
+                                        @if (row.Posted)
+                                        {
+                                            <span class="text-muted small">
+                                                @(row.PostedDate?.ToString("dd/MM/yy") ?? "")
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination + footer -->
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="small text-muted">
+                Showing
+                @(totalItems == 0 ? 0 : (currentPage - 1) * pageSize + 1)–@(Math.Min(currentPage * pageSize, totalItems))
+                of @totalItems
+                @if (totalPages > 1)
+                {
+                    <span> · Page @currentPage of @totalPages</span>
+                }
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link" href="@BuildQuery(currentPage - 1, pageSize)">Prev</a>
+                        </li>
+                        @for (int i = Math.Max(1, currentPage - 2); i <= Math.Min(totalPages, currentPage + 2); i++)
+                        {
+                            <li class="page-item @(i == currentPage ? "active" : "")">
+                                <a class="page-link" href="@BuildQuery(i, pageSize)">@i</a>
+                            </li>
+                        }
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link" href="@BuildQuery(currentPage + 1, pageSize)">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Reuse the existing POST /Journal/Post/{voucherNo} endpoint.
+        document.querySelectorAll('.btn-post').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const voucher = this.getAttribute('data-voucher');
+                if (!confirm('Post journal ' + voucher + '? This will create a GL transaction and a blockchain record and cannot be undone.')) return;
+
+                const originalHtml = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+                fetch('/Journal/Post/' + encodeURIComponent(voucher), {
+                    method: 'POST',
+                    headers: {
+                        'RequestVerificationToken':
+                            document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? ''
+                    }
+                })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Posted successfully.\nBlockchain Tx: ' + (data.blockchainTxId ?? '-'));
+                            location.reload();
+                        } else {
+                            alert('Post failed: ' + (data.message ?? 'Unknown error'));
+                            this.disabled = false;
+                            this.innerHTML = originalHtml;
+                        }
+                    })
+                    .catch(err => {
+                        alert('Post failed: ' + err);
+                        this.disabled = false;
+                        this.innerHTML = originalHtml;
+                    });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,313 @@
+﻿@model List<SACCOBlockChainSystem.Controllers.PrivilegeGroup>
+@{
+    ViewData["Title"] = "Role Privileges";
+    Layout = "_Layout";
+
+    var roles = ViewBag.Roles as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+    int? selectedRoleId = ViewBag.SelectedRoleId as int?;
+    bool canModify = (bool)(ViewBag.CanModify ?? false);
+    var selectedPrivilegeIds = ViewBag.SelectedPrivilegeIds as HashSet<int> ?? new HashSet<int>();
+}
+
+<div class="container-fluid py-4">
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ============================================================ -->
+    <!-- HEADER + ROLE SELECTOR                                       -->
+    <!-- ============================================================ -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Role Privilege Mapping</h4>
+            <span class="badge bg-light text-dark">
+                <i class="fas fa-globe me-1"></i> Global Defaults
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="row align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label fw-bold">Select Role</label>
+                    <select id="roleSelector" class="form-select">
+                        @if (!roles.Any())
+                        {
+                            <option value="">-- No roles defined --</option>
+                        }
+                        else
+                        {
+                            foreach (var r in roles)
+                            {
+                                <option value="@r.Id" selected="@(selectedRoleId == (int)r.Id ? "selected" : null)">
+                                    @r.RoleName
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-7 text-end">
+                    @if (canModify)
+                    {
+                        <button type="button" class="btn btn-success" id="btnSave">
+                            <i class="fas fa-save me-1"></i> Save Privileges
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnCheckAll">
+                            <i class="fas fa-check-double me-1"></i> Check All
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="btnUncheckAll">
+                            <i class="fas fa-times me-1"></i> Uncheck All
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="text-muted">
+                            <i class="fas fa-lock me-1"></i> View-only
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- CHECKBOX MATRIX (grouped by Module)                          -->
+    <!-- ============================================================ -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i> No privileges found. Add some on the
+            <a asp-controller="Privillages" asp-action="Index">Privileges</a> page first.
+        </div>
+    }
+    else
+    {
+        <form id="privForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="hdnRoleId" value="@selectedRoleId" />
+
+            <div class="row">
+                @foreach (var group in Model)
+                {
+                    var groupKey = group.Module.Replace(" ", "");
+                    <div class="col-lg-6 col-xl-4 mb-4">
+                        <div class="card h-100 module-card shadow-sm">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-folder-open text-primary me-1"></i>
+                                    <strong>@group.Module</strong>
+                                    <span class="badge bg-secondary ms-2">@group.Items.Count</span>
+                                </div>
+                                @if (canModify)
+                                {
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input module-toggle"
+                                               type="checkbox"
+                                               id="toggle_@groupKey"
+                                               data-module="@groupKey"
+                                               title="Toggle all in this module" />
+                                        <label class="form-check-label small text-muted"
+                                               for="toggle_@groupKey">All</label>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="card-body" style="max-height: 380px; overflow-y: auto;">
+                                @foreach (var p in group.Items)
+                                {
+                                    var isChecked = selectedPrivilegeIds.Contains(p.PrivilageId);
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input priv-checkbox"
+                                               type="checkbox"
+                                               name="privilegeIds"
+                                               value="@p.PrivilageId"
+                                               id="p_@p.PrivilageId"
+                                               data-module="@groupKey"
+                                               @(isChecked ? "checked" : "")
+                                               @(canModify ? "" : "disabled") />
+
+                                        <label class="form-check-label" for="p_@p.PrivilageId">
+                                            <span class="d-block">
+                                                <b>@p.Name</b>
+                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(p.Description))
+                                            {
+                                                <small class="text-muted">@p.Description</small>
+                                            }
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="card-footer text-muted small">
+                                <span class="module-count" data-module="@groupKey">
+                                    @selectedPrivilegeIds.Count(id => group.Items.Any(i => i.PrivilageId == id))
+                                </span>
+                                / @group.Items.Count selected
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </form>
+    }
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay"
+     style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.5); z-index:9999; text-align:center; padding-top:20%;">
+    <div class="spinner-border text-light" style="width:3rem; height:3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-light mt-2">Saving…</div>
+</div>
+
+@section Styles {
+    <style>
+        .module-card {
+            border: 1px solid #e3e6ea;
+        }
+
+            .module-card .card-header {
+                border-bottom: 1px solid #e3e6ea;
+            }
+
+        .priv-checkbox:checked + label {
+            font-weight: 600;
+            color: #0d6efd;
+        }
+
+        .card-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .card-body::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const CAN_MODIFY = @(canModify ? "true" : "false");
+
+        $(document).ready(function () {
+            // ---- 1. Role change → reload page with ?roleId=X
+            $('#roleSelector').on('change', function () {
+                const roleId = $(this).val();
+                if (!roleId) return;
+                window.location.href = '/RolePrivileges?roleId=' + roleId;
+            });
+
+            // ---- 2. Module "All" toggle
+            $(document).on('change', '.module-toggle', function () {
+                const key = $(this).data('module');
+                const checked = $(this).is(':checked');
+                $(`.priv-checkbox[data-module="${key}"]`).prop('checked', checked);
+                updateModuleCount(key);
+            });
+
+            // ---- 3. Individual checkbox → update module count
+            $(document).on('change', '.priv-checkbox', function () {
+                const key = $(this).data('module');
+                updateModuleCount(key);
+            });
+
+            // ---- 4. Global check / uncheck
+            $('#btnCheckAll').on('click', function () {
+                $('.priv-checkbox').prop('checked', true);
+                $('.module-toggle').prop('checked', true);
+                updateAllModuleCounts();
+            });
+            $('#btnUncheckAll').on('click', function () {
+                $('.priv-checkbox').prop('checked', false);
+                $('.module-toggle').prop('checked', false);
+                updateAllModuleCounts();
+            });
+
+            // ---- 5. Save
+            $('#btnSave').on('click', savePrivileges);
+
+            updateAllModuleCounts();
+        });
+
+        function updateModuleCount(moduleKey) {
+            const $boxes = $(`.priv-checkbox[data-module="${moduleKey}"]`);
+            const total   = $boxes.length;
+            const checked = $boxes.filter(':checked').length;
+
+            $(`.module-count[data-module="${moduleKey}"]`).text(checked);
+
+            const $master = $(`.module-toggle[data-module="${moduleKey}"]`);
+            $master.prop('checked', checked === total && total > 0);
+            $master.prop('indeterminate', checked > 0 && checked < total);
+        }
+
+        function updateAllModuleCounts() {
+            $('.module-toggle').each(function () {
+                updateModuleCount($(this).data('module'));
+            });
+        }
+
+        function savePrivileges() {
+            if (!CAN_MODIFY) return;
+
+            const roleId = parseInt($('#hdnRoleId').val()) || 0;
+            if (!roleId) {
+                notify('Select a role first.', 'error');
+                return;
+            }
+
+            const privilegeIds = $('.priv-checkbox:checked')
+                .map(function () { return parseInt($(this).val()); })
+                .get();
+
+            showLoading(true);
+            $.ajax({
+                url: '/RolePrivileges/Save',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ roleId: roleId, privilegeIds: privilegeIds }),
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (r) {
+                    showLoading(false);
+                    if (r.success) {
+                        notify(r.message, 'success');
+                        setTimeout(() => location.reload(), 800);
+                    } else {
+                        notify(r.message, 'error');
+                    }
+                },
+                error: function (xhr) {
+                    showLoading(false);
+                    notify('Error saving: ' + xhr.status, 'error');
+                }
+            });
+        }
+
+        function notify(msg, type) {
+            const cls  = type === 'error' ? 'danger' : 'success';
+            const icon = type === 'error' ? 'exclamation-triangle' : 'check-circle';
+            const el = $(`
+                <div class="alert alert-${cls} alert-dismissible fade show position-fixed top-0 end-0 m-3"
+                     style="z-index:99999; min-width:320px;">
+                    <i class="fas fa-${icon} me-2"></i> ${msg}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>`);
+            $('body').append(el);
+            setTimeout(() => el.fadeOut('slow', function () { $(this).remove(); }), 3000);
+        }
+
+        function showLoading(show) {
+            show ? $('#loadingOverlay').fadeIn(100) : $('#loadingOverlay').fadeOut(100);
+        }
+    </script>
+}

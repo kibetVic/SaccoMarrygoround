@@ -1,0 +1,734 @@
+﻿@using SACCOBlockChainSystem.Models.ViewModels
+@using SACCOBlockChainSystem.Models
+@using SACCOBlockChainSystem.Models.DTOs
+@model ShareTypeCreateDTO
+
+@{
+    ViewData["Title"] = "Share Types";
+    var glAccounts = ViewBag.GlAccounts as List<GlSetup> ?? new List<GlSetup>();
+    var shareTypes = ViewBag.ShareTypes as List<ShareTypeViewModel> ?? new List<ShareTypeViewModel>();
+    var companyName = ViewBag.CompanyName as string ?? "Amtech SACCO";
+    var canApproveRole = (ViewBag.CanApproveRole as bool?) ?? false;
+    var currentUser = ViewBag.CurrentUser as string ?? "SYSTEM";
+    var pendingForApproval = ViewBag.PendingForApproval as List<ShareTypeViewModel> ?? new List<ShareTypeViewModel>();
+}
+
+<div class="container-fluid">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- ===================== FORM ===================== -->
+    <div class="card mb-4">
+        <div class="card-header bg-success text-white">
+            <h4><i class="fas fa-chart-line"></i> Share Types</h4>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create" method="post" id="shareTypeForm">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" asp-for="SharesCode" id="SharesCode" />
+                <input type="hidden" asp-for="CompanyCode" />
+                <input type="hidden" asp-for="CreatedBy" />
+                <input type="hidden" name="action" id="actionField" value="" />
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Share Code *</label>
+                                <input asp-for="SharesCode" class="form-control" id="SharesCodeInput"
+                                       placeholder="e.g., SH001, SAVINGS…" />
+                                <small class="text-muted">Enter a unique share code</small>
+                                <span asp-validation-for="SharesCode" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label>Share Type *</label>
+                                <input asp-for="SharesType" class="form-control" id="SharesType"
+                                       placeholder="e.g., Savings Shares" />
+                                <small class="text-muted">Descriptive name</small>
+                                <span asp-validation-for="SharesType" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Min Amount</label>
+                                <input asp-for="MinAmount" id="MinAmount" class="form-control" type="number" step="0.01" value="0" />
+                            </div>
+                            <div class="col-md-6">
+                                <label>Max Amount</label>
+                                <input asp-for="MaxAmount" id="MaxAmount" class="form-control" type="number" step="0.01" />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label>Loan Ratio</label>
+                                <input asp-for="LoanToShareRatio" id="LoanToShareRatio" class="form-control" type="number" step="0.1" value="3" />
+                            </div>
+                            <div class="col-md-6">
+                                <label>Company</label>
+                                <input class="form-control" value="@companyName" readonly />
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label>Select GL Account *</label>
+                                <div class="input-group">
+                                    <input asp-for="SharesAcc" id="SharesAcc" class="form-control"
+                                           placeholder="Select a GL account" readonly />
+                                    <button type="button" class="btn btn-outline-secondary" id="openAccountModalBtn">
+                                        <i class="fas fa-search"></i> Select Account
+                                    </button>
+                                </div>
+                                <small class="text-muted">Used as Share Control A/C and PP Account</small>
+                                <span asp-validation-for="SharesAcc" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <input type="hidden" asp-for="Ppacc" id="Ppacc" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-header bg-secondary text-white">
+                                <h6 class="mb-0"><i class="fas fa-check-square"></i> Share Type Settings</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-check mb-3">
+                                    <input asp-for="IsMainShares" type="checkbox" class="form-check-input" id="IsMainShares" />
+                                    <label class="form-check-label fw-bold" for="IsMainShares">Main Shares</label>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input asp-for="Issharecapital" type="checkbox" class="form-check-input" id="Issharecapital" />
+                                    <label class="form-check-label fw-bold" for="Issharecapital">Is Share Capital</label>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input asp-for="Withdrawable" type="checkbox" class="form-check-input" id="Withdrawable" />
+                                    <label class="form-check-label fw-bold" for="Withdrawable">Withdrawable</label>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input asp-for="UsedToOffset" type="checkbox" class="form-check-input" id="UsedToOffset" />
+                                    <label class="form-check-label fw-bold" for="UsedToOffset">Offset Loan</label>
+                                </div>
+                                <div class="form-check mb-3">
+                                    <input asp-for="UsedToGuarantee" type="checkbox" class="form-check-input" id="UsedToGuarantee" />
+                                    <label class="form-check-label fw-bold" for="UsedToGuarantee">Guarantee</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ============ MAIN BUTTONS ============ -->
+                <div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
+                    <button type="button" class="btn btn-primary" id="btnSave">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-warning" id="btnUpdate">
+                        <i class="fas fa-edit"></i> Update
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btnDelete">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    <button type="button" class="btn btn-dark" id="btnNew">
+                        <i class="fas fa-plus"></i> New
+                    </button>
+
+                    @if (canApproveRole)
+                    {
+                        <span class="vr mx-2"></span>
+                        <button type="button" class="btn btn-success" id="btnApprove" disabled
+                                title="Select a pending share type from the list first">
+                            <i class="fas fa-thumbs-up"></i> Approve
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="btnReject" disabled
+                                title="Select a pending share type from the list first">
+                            <i class="fas fa-thumbs-down"></i> Reject
+                        </button>
+                    }
+                </div>
+
+                @if (canApproveRole && pendingForApproval.Any())
+                {
+                    <div class="alert alert-info mt-3 mb-0 py-2">
+                        <i class="fas fa-info-circle"></i>
+                        <strong>@pendingForApproval.Count()</strong> share type(s) pending approval. Select one from the list below to approve or reject.
+                    </div>
+                }
+                else if (canApproveRole && !pendingForApproval.Any())
+                {
+                    <div class="alert alert-secondary mt-3 mb-0 py-2">
+                        <i class="fas fa-info-circle"></i> No share types are pending your approval.
+                    </div>
+                }
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================== GL ACCOUNT MODAL ===================== -->
+    <div class="modal fade" id="accountModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5><i class="fas fa-search"></i> Select GL Account</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="accountSearch" class="form-control mb-3" placeholder="Search account…">
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr><th>Acc No</th><th>Account Name</th><th style="width:100px;">Action</th></tr>
+                            </thead>
+                            <tbody id="accountTable">
+                                @foreach (var acc in glAccounts)
+                                {
+                                    <tr>
+                                        <td><strong>@acc.AccNo</strong></td>
+                                        <td>@acc.Glaccname</td>
+                                        <td>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success pick-account"
+                                                    data-acc="@acc.AccNo"
+                                                    data-name="@acc.Glaccname">
+                                                <i class="fas fa-check"></i> Select
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                                @if (!glAccounts.Any())
+                                {
+                                    <tr><td colspan="3" class="text-center text-muted">No GL accounts found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== EXISTING SHARE TYPES TABLE ===================== -->
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Existing Share Types</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="input-group" style="width: 420px;">
+                        <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
+                        <input type="text" id="shareTypeSearch" class="form-control"
+                               placeholder="Search anything…" autocomplete="off" />
+                        <button type="button" class="btn btn-outline-light" id="btnClearShareSearch">✕</button>
+                    </div>
+                    <span class="badge bg-light text-dark" id="shareSearchCount">Showing all</span>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="shareTypesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Share Type</th>
+                            <th>GL Account</th>
+                            <th>Min</th>
+                            <th>Max</th>
+                            <th>Ratio</th>
+                            <th>Share Capital</th>
+                            <th>Approval</th>
+                            <th style="width: 100px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in shareTypes)
+                        {
+                            <tr class="share-type-row"
+                                data-code="@item.SharesCode"
+                                data-status="@item.ApprovalStatus">
+                                <td><strong>@item.SharesCode</strong></td>
+                                <td>@item.SharesType</td>
+                                <td>@item.SharesAcc</td>
+                                <td class="text-end">@item.MinAmount.ToString("N2")</td>
+                                <td class="text-end">@item.MaxAmount.ToString("N2")</td>
+                                <td class="text-end">@item.LoanToShareRatio</td>
+                                <td class="text-center">
+                                    @if (item.Issharecapital)
+                                    {
+                                        <span class="badge bg-success"><i class="fas fa-check"></i> Yes</span>
+                                    }
+                                    else
+                                    {
+
+                                        <span class="badge bg-secondary"><i class="fas fa-times"></i> No</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (item.ApprovalStatus == "Approved")
+                                    {
+                                        <span class="badge bg-success"><i class="fas fa-check"></i> Approved</span>
+                                    }
+                                    else if (item.ApprovalStatus == "Rejected")
+                                    {
+                                        <span class="badge bg-danger" title="@item.ApprovalReason">
+                                            <i class="fas fa-times"></i> Rejected
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="fas fa-clock"></i> Pending</span>
+                                    }
+                                </td>
+                                <td>
+                                    <button type="button"
+                                            class="btn btn-sm btn-info select-btn w-100"
+                                            data-code="@item.SharesCode"
+                                            data-type="@item.SharesType"
+                                            data-acc="@item.SharesAcc"
+                                            data-min="@item.MinAmount"
+                                            data-max="@item.MaxAmount"
+                                            data-ratio="@item.LoanToShareRatio"
+                                            data-main="@item.IsMainShares.ToString().ToLower()"
+                                            data-issharecapital="@item.Issharecapital.ToString().ToLower()"
+                                            data-withdraw="@item.Withdrawable.ToString().ToLower()"
+                                            data-offset="@item.UsedToOffset.ToString().ToLower()"
+                                            data-guarantee="@item.UsedToGuarantee.ToString().ToLower()"
+                                            data-status="@item.ApprovalStatus">
+                                        <i class="fas fa-edit"></i> Select
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                        @if (!shareTypes.Any())
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    <i class="fas fa-info-circle"></i> No share types found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div id="noShareResults" class="text-center text-muted py-4 d-none">
+                <i class="fas fa-search"></i> No share types match your search.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== APPROVE / REJECT REASON MODAL ===================== -->
+<div class="modal fade" id="approvalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="approvalForm" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sharesCode" id="approvalSharesCode" />
+                <div class="modal-header" id="approvalModalHeader">
+                    <h5 class="mb-0" id="approvalModalTitle">Approve Share Type</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex align-items-center mb-3 p-2 bg-light rounded">
+                        <i class="fas fa-tag me-2 text-muted"></i>
+                        <span class="text-muted me-2">Share type:</span>
+                        <strong id="approvalSharesCodeLabel"></strong>
+                    </div>
+                    <label class="form-label" for="approvalReason">
+                        Reason <span class="text-danger" id="approvalReasonRequired">*</span>
+                    </label>
+                    <textarea name="reason" id="approvalReason" class="form-control" rows="3"
+                              placeholder="Enter the reason…"></textarea>
+                    <div class="invalid-feedback d-block text-danger small mt-1 d-none" id="approvalReasonError">
+                        Reason is required.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="approvalSubmitBtn">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== LOADING OVERLAY ===================== -->
+<div id="loadingOverlay"
+     style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+            background:rgba(0,0,0,0.5); z-index:9999; text-align:center; padding-top:20%;">
+    <div class="spinner-border text-light" style="width:3rem; height:3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-light mt-2" id="loadingMessage">Processing…</div>
+</div>
+
+@section Scripts {
+    <script>
+        /* =========================================================
+           LOADING OVERLAY HELPERS
+           ========================================================= */
+        function showLoading(show, message) {
+            if (show) {
+                $('#loadingMessage').text(message || 'Processing…');
+                $('#loadingOverlay').fadeIn(200);
+            } else {
+                $('#loadingOverlay').fadeOut(200);
+            }
+        }
+
+        /* =========================================================
+           EXISTING HELPERS
+           ========================================================= */
+        window.submitForm = function (action) {
+            const sharesCodeInput = document.getElementById('SharesCodeInput');
+            const sharesType      = document.getElementById('SharesType');
+            const sharesAcc       = document.getElementById('SharesAcc');
+
+            if (!sharesCodeInput || !sharesType || !sharesAcc) {
+                alert('Form elements missing. Please refresh the page.');
+                return;
+            }
+
+            const sharesCode      = sharesCodeInput.value.trim();
+            const sharesTypeValue = sharesType.value.trim();
+            const sharesAccValue  = sharesAcc.value.trim();
+
+            if (!sharesCode)      { showNotification('Share Code is required', 'error'); sharesCodeInput.focus(); return; }
+            if (!sharesTypeValue) { showNotification('Share Type is required', 'error'); sharesType.focus(); return; }
+            if (!sharesAccValue)  { showNotification('Please select a GL Account first', 'error'); return; }
+
+            if (action === 'save'   && !confirm(`Save new share type "${sharesCode} - ${sharesTypeValue}"?`)) return;
+            if (action === 'update' && !confirm(`Update share type "${sharesCode} - ${sharesTypeValue}"?`)) return;
+            if (action === 'delete' && !confirm(`Delete share type "${sharesCode} - ${sharesTypeValue}"? This cannot be undone.`)) return;
+
+            const labels = { save: 'Saving share type…', update: 'Updating share type…', delete: 'Deleting share type…' };
+            showLoading(true, labels[action] || 'Processing…');
+
+            document.getElementById('SharesCode').value   = sharesCode;
+            document.getElementById('actionField').value  = action;
+
+            setTimeout(() => document.getElementById('shareTypeForm').submit(), 120);
+        };
+
+        window.resetForm = function () {
+            if (!confirm('Clear all form fields?')) return;
+            ['SharesCodeInput','SharesCode','SharesType','SharesAcc','Ppacc','MaxAmount'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = '';
+            });
+            document.getElementById('MinAmount').value = '0';
+            document.getElementById('LoanToShareRatio').value = '3';
+            ['IsMainShares','Issharecapital','Withdrawable','UsedToOffset','UsedToGuarantee']
+                .forEach(id => document.getElementById(id).checked = false);
+            document.querySelectorAll('#shareTypesTable tbody tr').forEach(r => r.classList.remove('table-primary'));
+            clearApprovalSelection();
+            showNotification('Form cleared', 'info');
+            document.getElementById('SharesCodeInput').focus();
+        };
+
+        function showNotification(message, type) {
+            if (typeof toastr !== 'undefined') { toastr[type](message); return; }
+            const icons = { error:'❌', warning:'⚠️', success:'✅', info:'ℹ️' };
+            alert(`${icons[type] || ''} ${message}`);
+        }
+
+        function applyShareSearch() {
+            const term  = (document.getElementById('shareTypeSearch').value || '').toLowerCase().trim();
+            const rows  = document.querySelectorAll('#shareTypesTable tbody tr.share-type-row');
+            const total = rows.length;
+            let visible = 0;
+
+            rows.forEach(row => {
+                if (!term) { row.style.display = ''; visible++; return; }
+                const rowText = row.innerText.toLowerCase();
+                const attrs = [
+                    row.querySelector('.select-btn')?.dataset.code,
+                    row.querySelector('.select-btn')?.dataset.type,
+                    row.querySelector('.select-btn')?.dataset.acc,
+                    row.querySelector('.select-btn')?.dataset.min,
+                    row.querySelector('.select-btn')?.dataset.max,
+                    row.querySelector('.select-btn')?.dataset.ratio
+                ].filter(Boolean).join(' ').toLowerCase();
+
+                if (rowText.includes(term) || attrs.includes(term)) { row.style.display = ''; visible++; }
+                else                                                 { row.style.display = 'none'; }
+            });
+
+            const badge = document.getElementById('shareSearchCount');
+            badge.textContent = term ? `Showing ${visible} of ${total}` : `Showing all (${total})`;
+
+            const noResults = document.getElementById('noShareResults');
+            const table     = document.getElementById('shareTypesTable');
+            if (visible === 0 && total > 0) { noResults.classList.remove('d-none'); table.classList.add('d-none'); }
+            else                            { noResults.classList.add('d-none');    table.classList.remove('d-none'); }
+        }
+
+        /* =========================================================
+           APPROVAL SELECTION STATE
+           ========================================================= */
+        let selectedForApproval = null; // { code, status }
+
+        function setApprovalSelection(code, status) {
+            selectedForApproval = code ? { code, status } : null;
+            syncApprovalButtons();
+        }
+
+        function clearApprovalSelection() {
+            selectedForApproval = null;
+            document.querySelectorAll('#shareTypesTable tbody tr').forEach(r => r.classList.remove('table-primary'));
+            syncApprovalButtons();
+        }
+
+        function syncApprovalButtons() {
+            const btnApprove = document.getElementById('btnApprove');
+            const btnReject  = document.getElementById('btnReject');
+
+            if (!btnApprove || !btnReject) return;
+
+            const hasSelection = !!selectedForApproval;
+            const isPending    = hasSelection && selectedForApproval.status === 'Pending';
+
+            // Approve / Reject only enabled for Pending share types
+            btnApprove.disabled = !isPending;
+            btnReject.disabled  = !isPending;
+        }
+
+        /* =========================================================
+           DOM READY
+           ========================================================= */
+        $(document).ready(function () {
+
+            /* ---- Main buttons ---- */
+            $('#btnSave').on('click',   e => { e.preventDefault(); window.submitForm('save');   });
+            $('#btnUpdate').on('click', e => { e.preventDefault(); window.submitForm('update'); });
+            $('#btnDelete').on('click', e => { e.preventDefault(); window.submitForm('delete'); });
+            $('#btnNew').on('click',    e => { e.preventDefault(); window.resetForm();         });
+
+            /* ---- GL account modal ---- */
+            $('#openAccountModalBtn').on('click', () => {
+                new bootstrap.Modal(document.getElementById('accountModal')).show();
+            });
+
+            $('.pick-account').on('click', function () {
+                const acc  = this.dataset.acc;
+                const name = this.dataset.name;
+                $('#SharesAcc').val(acc);
+                $('#Ppacc').val(acc);
+                const typeInput = $('#SharesType');
+                if (typeInput.length && !typeInput.val()) typeInput.val(name);
+                bootstrap.Modal.getInstance(document.getElementById('accountModal'))?.hide();
+                showNotification('Account selected: ' + acc, 'success');
+            });
+
+            $('#accountSearch').on('keyup', function () {
+                const val = this.value.toLowerCase();
+                $('#accountTable tr').each(function () {
+                    $(this).css('display', $(this).text().toLowerCase().includes(val) ? '' : 'none');
+                });
+            });
+
+            /* ---- Search bar ---- */
+            let shareSearchTimer = null;
+            $('#shareTypeSearch').on('input', function () {
+                clearTimeout(shareSearchTimer);
+                shareSearchTimer = setTimeout(applyShareSearch, 120);
+            }).on('keydown', function (e) {
+                if (e.key === 'Enter')  { e.preventDefault(); clearTimeout(shareSearchTimer); applyShareSearch(); }
+                if (e.key === 'Escape') { $(this).val(''); applyShareSearch(); }
+            });
+
+            $('#btnClearShareSearch').on('click', function () {
+                $('#shareTypeSearch').val('').focus();
+                applyShareSearch();
+            });
+            applyShareSearch();
+
+            /* ---- Select existing share type (fill form + mark for approval) ---- */
+            $('.select-btn').on('click', function () {
+                const code   = this.dataset.code;
+                const status = this.dataset.status || 'Pending';
+
+                // Fill the form
+                $('#SharesCodeInput').val(code);
+                $('#SharesCode').val(code);
+                $('#SharesType').val(this.dataset.type);
+                $('#SharesAcc').val(this.dataset.acc);
+                $('#Ppacc').val(this.dataset.acc);
+                $('#MinAmount').val(this.dataset.min);
+                $('#MaxAmount').val(this.dataset.max);
+                $('#LoanToShareRatio').val(this.dataset.ratio);
+
+                $('#IsMainShares').prop('checked',   this.dataset.main            === 'true');
+                $('#Issharecapital').prop('checked', this.dataset.issharecapital  === 'true');
+                $('#Withdrawable').prop('checked',   this.dataset.withdraw        === 'true');
+                $('#UsedToOffset').prop('checked',   this.dataset.offset          === 'true');
+                $('#UsedToGuarantee').prop('checked',this.dataset.guarantee       === 'true');
+
+                // Highlight row
+                $('#shareTypesTable tbody tr').removeClass('table-primary');
+                $(this).closest('tr').addClass('table-primary');
+
+                // Track selection for approval
+                setApprovalSelection(code, status);
+
+                showNotification(`Share type ${code} loaded`, 'info');
+            });
+
+            /* =========================================================
+               APPROVE / REJECT ACTIONS
+               ========================================================= */
+            const approvalModalEl = document.getElementById('approvalModal');
+            const approvalModal   = approvalModalEl ? new bootstrap.Modal(approvalModalEl) : null;
+            const approvalForm    = document.getElementById('approvalForm');
+            const approvalTitle   = document.getElementById('approvalModalTitle');
+            const approvalHeader  = document.getElementById('approvalModalHeader');
+            const approvalSubmit  = document.getElementById('approvalSubmitBtn');
+            const approvalCodeEl  = document.getElementById('approvalSharesCode');
+            const approvalLabel   = document.getElementById('approvalSharesCodeLabel');
+            const approvalReason  = document.getElementById('approvalReason');
+            const reasonError     = document.getElementById('approvalReasonError');
+            const reasonRequired  = document.getElementById('approvalReasonRequired');
+            let approvalMode = 'approve';
+
+            function openApprovalPopup(mode) {
+                if (!approvalModal || !selectedForApproval) return;
+
+                approvalMode = mode;
+                approvalForm.action = mode === 'approve'
+                    ? '@Url.Action("Approve", "ShareTypeMvc")'
+                    : '@Url.Action("Reject", "ShareTypeMvc")';
+
+                approvalCodeEl.value      = selectedForApproval.code;
+                approvalLabel.textContent = selectedForApproval.code;
+                approvalReason.value      = '';
+                reasonError.classList.add('d-none');
+                approvalReason.classList.remove('is-invalid');
+
+                if (mode === 'approve') {
+                    approvalTitle.textContent  = 'Approve Share Type';
+                    approvalHeader.className   = 'modal-header bg-success text-white';
+                    approvalSubmit.className   = 'btn btn-success';
+                    approvalSubmit.textContent = 'Approve';
+                    reasonRequired.style.display = 'none';
+                    approvalReason.placeholder   = 'Optional note…';
+                } else {
+                    approvalTitle.textContent  = 'Reject Share Type';
+                    approvalHeader.className   = 'modal-header bg-danger text-white';
+                    approvalSubmit.className   = 'btn btn-danger';
+                    approvalSubmit.textContent = 'Reject';
+                    reasonRequired.style.display = 'inline';
+                    approvalReason.placeholder   = 'Enter the reason for rejection…';
+                }
+
+                approvalModal.show();
+                setTimeout(() => approvalReason.focus(), 250);
+            }
+
+            // Approve button (now in main action bar)
+            document.getElementById('btnApprove')?.addEventListener('click', () => {
+                if (selectedForApproval && selectedForApproval.status === 'Pending') {
+                    openApprovalPopup('approve');
+                }
+            });
+
+            // Reject button (now in main action bar)
+            document.getElementById('btnReject')?.addEventListener('click', () => {
+                if (selectedForApproval && selectedForApproval.status === 'Pending') {
+                    openApprovalPopup('reject');
+                }
+            });
+
+            /* ---- Modal submit: spinner + validate ---- */
+            approvalForm?.addEventListener('submit', function (e) {
+                if (approvalMode === 'reject' && !approvalReason.value.trim()) {
+                    e.preventDefault();
+                    reasonError.classList.remove('d-none');
+                    approvalReason.classList.add('is-invalid');
+                    approvalReason.focus();
+                    return;
+                }
+
+                const code = approvalCodeEl.value;
+                showLoading(true,
+                    approvalMode === 'approve'
+                        ? `Approving ${code}…`
+                        : `Rejecting ${code}…`);
+
+                e.preventDefault();
+                setTimeout(() => approvalForm.submit(), 120);
+            });
+
+            approvalReason?.addEventListener('input', () => {
+                if (approvalReason.value.trim()) {
+                    reasonError.classList.add('d-none');
+                    approvalReason.classList.remove('is-invalid');
+                }
+            });
+
+            /* ---- Auto-dismiss alerts ---- */
+            setTimeout(() => {
+                document.querySelectorAll('.alert').forEach(a => {
+                    const b = new bootstrap.Alert(a);
+                    setTimeout(() => b.close(), 5000);
+                });
+            }, 3000);
+
+            document.getElementById('SharesCodeInput')?.focus();
+            syncApprovalButtons();
+        });
+    </script>
+}
+
+<style>
+    .table-primary {
+        background-color: #cfe2ff !important;
+    }
+
+    .card {
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+
+    .form-check-input, .form-check-label {
+        cursor: pointer;
+    }
+
+    .w-100 {
+        width: 100%;
+    }
+
+    .gap-2 {
+        gap: 0.5rem;
+    }
+
+    #shareTypeSearch {
+        border-left: 0;
+    }
+
+        #shareTypeSearch:focus {
+            box-shadow: none;
+            border-color: #86b7fe;
+        }
+
+    .vr {
+        width: 1px;
+        height: 24px;
+        background-color: #adb5bd;
+        display: inline-block;
+        align-self: center;
+    }
+</style>

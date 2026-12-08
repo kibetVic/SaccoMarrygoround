@@ -1,0 +1,1351 @@
+﻿@model SACCOBlockChainSystem.Models.Loan
+@{
+    ViewData["Title"] = "Edit Guarantors & Collaterals";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var loan = ViewBag.Loan as SACCOBlockChainSystem.Models.Loan;
+    var loanType = ViewBag.LoanType as SACCOBlockChainSystem.Models.DTOs.LoanTypeResponseDTO;
+    var existingGuarantors = ViewBag.ExistingGuarantors as List<SACCOBlockChainSystem.Models.DTOs.GuarantorResponseDTO> ?? new List<SACCOBlockChainSystem.Models.DTOs.GuarantorResponseDTO>();
+    var existingCollateralGuarantees = ViewBag.ExistingCollateralGuarantees as List<SACCOBlockChainSystem.Models.DTOs.CollateralGuaranteeResponseDTO> ?? new List<SACCOBlockChainSystem.Models.DTOs.CollateralGuaranteeResponseDTO>();
+    var collateralTypes = ViewBag.CollateralTypes as List<SACCOBlockChainSystem.Models.Collateral> ?? new List<SACCOBlockChainSystem.Models.Collateral>();
+
+    var totalMemberGuarantee = existingGuarantors.Sum(g => g.GuaranteeAmount);
+    var totalCollateralGuarantee = existingCollateralGuarantees.Sum(g => g.GuaranteeAmount);
+    var totalGuarantee = totalMemberGuarantee + totalCollateralGuarantee;
+    var remainingAmount = (loan?.LoanAmt ?? 0) - totalGuarantee;
+    var isFullyGuaranteed = remainingAmount <= 0;
+    var isSelfGuarantee = ViewBag.IsSelfGuarantee as bool? ?? false;
+    var maxGuarantors = ViewBag.MaxGuarantors as int? ?? 5;
+    var companyCode = ViewBag.CompanyCode as string ?? "";
+    var selfGuaranteePercent = ViewBag.SelfGuaranteePercent as decimal? ?? 90.00m;
+    var otherGuarantorPercent = ViewBag.OtherGuarantorPercent as decimal? ?? 50.00m;
+
+    var isApplicantGuarantor = existingGuarantors.Any(g => g.GuarantorMemberNo == loan?.MemberNo);
+    var assignedCount = existingGuarantors.Count;
+    var canAddMoreMemberGuarantors = assignedCount < maxGuarantors;
+
+    var existingGuarantorsJson = Newtonsoft.Json.JsonConvert.SerializeObject(
+        existingGuarantors.Select(g => new { g.GuarantorMemberNo }));
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12 mb-4">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <a asp-action="AllLoans" class="btn btn-outline-secondary me-3">
+                        <i class="bi bi-arrow-left"></i> Back to Loans
+                    </a>
+                    <h2 class="page-title mb-0">
+                        <i class="bi bi-pencil-square me-2"></i>Edit Guarantors &amp; Collaterals
+                    </h2>
+                </div>
+                <div>
+                    <span class="badge bg-info fs-6">Loan: @loan?.LoanNo</span>
+                    <span class="badge bg-secondary fs-6 ms-2">@((SACCOBlockChainSystem.Models.Status)(loan?.Status ?? 0))</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Borrower & Guarantee Progress Card -->
+    <div class="card shadow-sm mb-4 border-primary">
+        <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">
+                <i class="bi bi-person-circle me-2"></i>Borrower Details &amp; Guarantee Progress
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <small class="text-muted d-block">Member No</small>
+                    <strong>@((ViewBag.Borrower as dynamic)?.MemberNo ?? "N/A")</strong>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted d-block">Full Name</small>
+                    <strong>@((ViewBag.Borrower as dynamic)?.Name ?? "N/A")</strong>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted d-block">ID Number</small>
+                    <strong>@((ViewBag.Borrower as dynamic)?.IdNo ?? "N/A")</strong>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted d-block">Phone</small>
+                    <strong>@((ViewBag.Borrower as dynamic)?.Phone ?? "N/A")</strong>
+                </div>
+            </div>
+            <hr class="my-3" />
+
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <div class="bg-light p-3 rounded">
+                        <small class="text-muted">Loan Amount</small>
+                        <h3 class="text-primary mb-0">KES @((loan?.LoanAmt ?? 0).ToString("N0"))</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="bg-light p-3 rounded">
+                        <small class="text-muted">Member Guarantees</small>
+                        <h3 class="text-info mb-0" id="totalMemberGuarantee">KES @totalMemberGuarantee.ToString("N0")</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="bg-light p-3 rounded">
+                        <small class="text-muted">Collateral Guarantees</small>
+                        <h3 class="text-success mb-0" id="totalCollateralGuarantee">KES @totalCollateralGuarantee.ToString("N0")</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="bg-light p-3 rounded">
+                        <small class="text-muted">Remaining</small>
+                        <h3 class="text-warning mb-0" id="remainingAmount">
+                            KES @(remainingAmount > 0 ? remainingAmount.ToString("N0") : "0")
+                        </h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <div class="progress" style="height: 30px;">
+                    @{
+                        var percentage = (loan?.LoanAmt ?? 0) > 0 ? (totalGuarantee / (loan?.LoanAmt ?? 1) * 100) : 0;
+                    }
+                    <div class="progress-bar @(percentage >= 100 ? "bg-success" : "bg-info")"
+                         id="guaranteeProgressBar"
+                         role="progressbar"
+                         style="width: @(Math.Min(percentage, 100))%;"
+                         aria-valuenow="@percentage"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        <span id="progressPercentage">@percentage.ToString("N0")</span>% Guaranteed
+                    </div>
+                </div>
+                @if (isFullyGuaranteed)
+                {
+                    <div class="alert alert-success mt-3 mb-0">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <strong>Fully Guaranteed!</strong> The loan is ready for appraisal.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-info-circle-fill me-2"></i>
+                        <strong>Remaining to Guarantee:</strong> KES @remainingAmount.ToString("N0")
+                        @if (isSelfGuarantee)
+                        {
+                            <span class="ms-2 text-info">| Self guarantee enabled (max @selfGuaranteePercent.ToString("0.##")%)</span>
+                        }
+                        else
+                        {
+                            <span class="ms-2 text-muted">| Guarantors max @otherGuarantorPercent.ToString("0.##")% each</span>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="mt-3">
+                <span class="badge bg-warning ms-2">Remaining: KES @((ViewBag.RemainingAmount as decimal? ?? 0).ToString("N0"))</span>
+                @if (isSelfGuarantee)
+                {
+                    <span class="badge bg-success ms-2"><i class="bi bi-check-circle"></i> Self Guarantee Enabled</span>
+                }
+                <span class="badge bg-primary ms-2">
+                    <i class="bi bi-people"></i> @assignedCount / @maxGuarantors Guarantors
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toggle Buttons -->
+    <div class="mb-4">
+        <div class="btn-group w-100" role="group">
+            <button type="button" class="btn btn-outline-primary active" id="showMemberGuarantorBtn" onclick="showSection('memberGuarantor')">
+                <i class="bi bi-people me-2"></i>Member Guarantors
+            </button>
+            <button type="button" class="btn btn-outline-success" id="showCollateralBtn" onclick="showSection('collateral')">
+                <i class="bi bi-building me-2"></i>Collateral Guarantees
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MEMBER GUARANTOR SECTION ==================== -->
+    <div id="memberGuarantorSection" class="section-container">
+
+        <!-- Saved Member Guarantors (EDIT MODE) -->
+        @if (existingGuarantors.Any())
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-check-circle-fill me-2"></i>Saved Guarantors (@assignedCount of @maxGuarantors)
+                    </h5>
+                    <small>Edit amounts or remove pending guarantors below.</small>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Guarantor Name</th>
+                                    <th>Member No</th>
+                                    <th>Guarantee Amount</th>
+                                    <th>Remarks</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var guarantor in existingGuarantors)
+                                {
+                                    <tr id="savedGuarantor_@guarantor.Id">
+                                        <td>@guarantor.Id</td>
+                                        <td>
+                                            @guarantor.GuarantorName
+                                            @if (guarantor.GuarantorMemberNo == loan?.MemberNo)
+                                            {
+                                                <span class="badge bg-primary ms-1">Self</span>
+                                            }
+                                        </td>
+                                        <td>@guarantor.GuarantorMemberNo</td>
+                                        <td class="text-end fw-bold" id="amountCell_@guarantor.Id">
+                                            KES @guarantor.GuaranteeAmount.ToString("N0")
+                                        </td>
+                                        <td id="remarksCell_@guarantor.Id">@(guarantor.Remarks ?? "-")</td>
+                                        <td>
+                                            @if (guarantor.Status == "Approved")
+                                            {
+                                                <span class="badge bg-success">✓ Approved</span>
+                                            }
+                                            else if (guarantor.Status == "Pending")
+                                            {
+                                                <span class="badge bg-warning">Pending</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Rejected</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (guarantor.Status == "Pending")
+                                            {
+                                                <button type="button" class="btn btn-sm btn-warning"
+                                                        onclick="openEditGuarantorModal(
+                                                                        @guarantor.Id,
+                                                                        '@guarantor.GuarantorMemberNo',
+                                                                        '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(guarantor.GuarantorName ?? ""))',
+                                                                        @guarantor.GuaranteeAmount,
+                                                                        '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(guarantor.Remarks ?? ""))')">
+                                                    <i class="bi bi-pencil"></i> Edit
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-danger"
+                                                        onclick="removeSavedGuarantor(@guarantor.Id, this)">
+                                                    <i class="bi bi-trash"></i> Remove
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <td colspan="3" class="text-end fw-bold">Total Member Guarantee:</td>
+                                    <td class="text-end fw-bold">KES @totalMemberGuarantee.ToString("N0")</td>
+                                    <td colspan="4"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>No member guarantors assigned yet.
+            </div>
+        }
+
+        <!-- Add New Member Guarantor (only if not fully guaranteed and max not reached) -->
+        @if (canAddMoreMemberGuarantors && !isFullyGuaranteed)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-person-plus me-2"></i>Add New Member Guarantor
+                    </h5>
+                    <small class="text-muted">Maximum @maxGuarantors guarantor(s) per loan</small>
+                </div>
+                <div class="card-body">
+                    <div class="card border-primary mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h6 class="mb-0"><i class="bi bi-search"></i> Search Guarantor Member</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <div class="form-group mb-3">
+                                        <label>Search Member By:</label>
+                                        <div class="input-group">
+                                            <input type="text" id="searchMemberInput" class="form-control"
+                                                   placeholder="Member Number, Name, ID Number, or Phone..." />
+                                            <button type="button" class="btn btn-primary" onclick="searchMembersForGuarantor()">
+                                                <i class="bi bi-search"></i> Search
+                                            </button>
+                                            <button type="button" class="btn btn-secondary" onclick="clearMemberSearch()">
+                                                <i class="bi bi-x-circle"></i> Clear
+                                            </button>
+                                        </div>
+                                        <small class="text-muted">Enter at least 3 characters</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="memberSearchResults" style="display: none;">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Select</th>
+                                                <th>Member No</th>
+                                                <th>Full Name</th>
+                                                <th>ID Number</th>
+                                                <th>Phone</th>
+                                                <th>Available Deposits</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="memberSearchResultsBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div id="memberSearchLoading" style="display: none;" class="text-center p-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p>Searching for members...</p>
+                            </div>
+
+                            <div id="selectedGuarantorCard" style="display: none;" class="mt-3">
+                                <div class="alert alert-success">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="bi bi-person-check-fill"></i>
+                                            <strong>Selected Guarantor:</strong>
+                                            <span id="selectedGuarantorName"></span>
+                                            <br />
+                                            <small>
+                                                Member No: <span id="selectedGuarantorMemberNo"></span> |
+                                                Available: <span id="selectedGuarantorDeposits"></span>
+                                            </small>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearSelectedGuarantor()">
+                                            <i class="bi bi-trash"></i> Change
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="guaranteeAmountSection" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Guarantee Amount (KES) *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">KES</span>
+                                    <input type="number" id="guaranteeAmount" class="form-control" step="1000" min="1000" />
+                                </div>
+                                <div id="amountHint" class="form-text text-info"></div>
+                                <div id="amountValidation" class="text-danger mt-1"></div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Remarks (Optional)</label>
+                                <input type="text" id="remarks" class="form-control" placeholder="Optional" />
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <button type="button" class="btn btn-primary" id="addToPendingBtn" onclick="addToPendingList()" disabled>
+                                <i class="bi bi-plus-circle"></i> Add to List
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Guarantors List -->
+            <div class="card shadow-sm mb-4" id="pendingGuarantorsCard" style="display: none;">
+                <div class="card-header bg-warning">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-clock-history me-2"></i>Pending Guarantors (<span id="pendingGuarantorsCount">0</span>)
+                    </h5>
+                    <small>These will be saved when you click "Save All Guarantors"</small>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm" id="pendingGuarantorsTable">
+                            <thead>
+                                <tr>
+                                    <th>Member No</th>
+                                    <th>Name</th>
+                                    <th>Amount</th>
+                                    <th>Available</th>
+                                    <th>Remarks</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingGuarantorsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (isFullyGuaranteed)
+        {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle me-2"></i>Loan is fully guaranteed. No new member guarantors can be added.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>Maximum number of member guarantors (@maxGuarantors) reached.
+            </div>
+        }
+    </div>
+
+    <!-- ==================== COLLATERAL SECTION ==================== -->
+    <div id="collateralSection" class="section-container" style="display: none;">
+
+        <!-- Existing Collateral Guarantees (EDIT MODE) -->
+        @if (existingCollateralGuarantees.Any())
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-check-circle-fill me-2"></i>Assigned Collateral Guarantees (@existingCollateralGuarantees.Count)
+                    </h5>
+                    <small>Edit amounts or release collaterals below.</small>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Collateral</th>
+                                    <th>Document No</th>
+                                    <th>Market Value</th>
+                                    <th>Guarantee Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var guarantee in existingCollateralGuarantees)
+                                {
+                                    <tr id="collateralGuarantee_@guarantee.Id">
+                                        <td>
+                                            <strong>@guarantee.ColCode</strong><br />
+                                            <small class="text-muted">@guarantee.Coldescription</small>
+                                        </td>
+                                        <td><code>@guarantee.DocNo</code></td>
+                                        <td class="text-end" id="mvCell_@guarantee.Id">
+                                            KES @guarantee.MarketValue.ToString("N0")
+                                        </td>
+                                        <td class="text-end fw-bold text-success" id="amtCell_@guarantee.Id">
+                                            KES @guarantee.GuaranteeAmount.ToString("N0")
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">✓ Active</span>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-warning"
+                                                    onclick="openEditCollateralModal(
+                                                                @guarantee.Id,
+                                                                '@guarantee.ColCode',
+                                                                '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(guarantee.Coldescription ?? ""))',
+                                                                '@guarantee.DocNo',
+                                                                @guarantee.MarketValue,
+                                                                @guarantee.GuaranteeAmount)">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-danger"
+                                                    onclick="removeCollateralGuarantee(@guarantee.Id)">
+                                                <i class="bi bi-trash"></i> Release
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <td colspan="3" class="text-end fw-bold">Total:</td>
+                                    <td class="text-end fw-bold">KES @totalCollateralGuarantee.ToString("N0")</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>No collateral guarantees assigned yet.
+            </div>
+        }
+
+        <!-- Add New Collateral Guarantee -->
+        @if (!isFullyGuaranteed)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-plus-circle me-2"></i>Add New Collateral Guarantee
+                    </h5>
+                    <small class="text-muted">Select collateral type and enter document details</small>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Collateral Type *</label>
+                            <select id="colCode" class="form-select" onchange="onCollateralChange()">
+                                <option value="">-- Select Collateral Type --</option>
+                                @foreach (var collateral in collateralTypes)
+                                {
+                                    <option value="@collateral.ColCode"
+                                            data-percentage="@collateral.Percentage"
+                                            data-description="@collateral.Coldescription"
+                                            data-memberno="@collateral.MemberNo">
+                                        @collateral.ColCode - @collateral.Coldescription (@collateral.Percentage% of value)
+                                    </option>
+                                }
+                            </select>
+                            @if (!collateralTypes.Any())
+                            {
+                                <div class="text-danger mt-1">
+                                    <small>No collaterals registered for this member.</small>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Document Number *</label>
+                            <div class="input-group">
+                                <input type="text" id="docNo" class="form-control" placeholder="Title Deed No., Logbook No., etc." />
+                                <button type="button" class="btn btn-outline-secondary" onclick="searchDocument()">
+                                    <i class="bi bi-search"></i> Validate
+                                </button>
+                            </div>
+                            <div id="documentInfo" class="mt-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Market Value (KES) *</label>
+                            <input type="number" id="marketValue" class="form-control" step="1000" min="0" oninput="calculateMaxGuarantee()" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Guarantee Amount (KES) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">KES</span>
+                                <input type="number" id="collateralGuaranteeAmount" class="form-control" step="1000" min="0" />
+                            </div>
+                            <div id="collateralAmountHint" class="form-text text-info"></div>
+                            <div id="collateralAmountValidation" class="text-danger mt-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Remarks (Optional)</label>
+                            <input type="text" id="collateralRemarks" class="form-control" placeholder="Optional" />
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-success" id="addCollateralBtn" onclick="addCollateralGuarantee()" disabled>
+                            <i class="bi bi-save"></i> Add Collateral Guarantee
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle me-2"></i>Loan is fully guaranteed. No new collaterals can be added.
+            </div>
+        }
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="mt-4 d-flex gap-3">
+        <button type="button" class="btn btn-success btn-lg" id="saveAllGuarantorsBtn"
+                onclick="saveAllGuarantors()" style="display: none;">
+            <i class="bi bi-save-all"></i> Save All New Guarantors
+        </button>
+
+        @if (isFullyGuaranteed && loan?.Status == (int)SACCOBlockChainSystem.Models.Status.Draft)
+        {
+            <form asp-action="SubmitToAppraisal" method="post" class="d-inline" id="submitToAppraisalForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="loanNo" value="@loan?.LoanNo" />
+                <button type="submit" class="btn btn-primary btn-lg" id="submitToAppraisalBtn">
+                    <i class="bi bi-check-circle"></i> Submit to Appraisal
+                </button>
+            </form>
+        }
+
+        @if (loan?.Status == (int)SACCOBlockChainSystem.Models.Status.Approved)
+        {
+            <a asp-action="Endorse" asp-route-loanNo="@loan?.LoanNo" class="btn btn-primary btn-lg">
+                <i class="bi bi-arrow-right-circle"></i> Proceed to Endorsement
+            </a>
+        }
+
+        <a asp-action="AllLoans" class="btn btn-outline-secondary btn-lg">
+            <i class="bi bi-x-circle"></i> Cancel
+        </a>
+    </div>
+</div>
+
+<!-- ==================== EDIT MEMBER GUARANTOR MODAL ==================== -->
+<div class="modal fade" id="editGuarantorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Member Guarantor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editGuarantorId" />
+                <input type="hidden" id="editGuarantorMemberNo" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Guarantor</label>
+                    <input type="text" id="editGuarantorName" class="form-control" readonly />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Guarantee Amount (KES) *</label>
+                    <div class="input-group">
+                        <span class="input-group-text">KES</span>
+                        <input type="number" id="editGuaranteeAmount" class="form-control" step="1" min="1" />
+                    </div>
+                    <div id="editAmountHint" class="form-text text-info"></div>
+                    <div id="editAmountValidation" class="text-danger mt-1"></div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Remarks (Optional)</label>
+                    <input type="text" id="editRemarks" class="form-control" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveGuarantorEditBtn" onclick="saveGuarantorEdit()">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== EDIT COLLATERAL GUARANTEE MODAL ==================== -->
+<div class="modal fade" id="editCollateralModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Edit Collateral Guarantee</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editCollateralId" />
+                <input type="hidden" id="editCollateralMaxPercent" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Collateral</label>
+                    <input type="text" id="editCollateralName" class="form-control" readonly />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Document No</label>
+                    <input type="text" id="editCollateralDocNo" class="form-control" readonly />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Market Value (KES) *</label>
+                    <input type="number" id="editCollateralMarketValue" class="form-control" step="1000" min="0"
+                           oninput="validateEditCollateralAmount()" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Guarantee Amount (KES) *</label>
+                    <div class="input-group">
+                        <span class="input-group-text">KES</span>
+                        <input type="number" id="editCollateralAmount" class="form-control" step="1000" min="1000"
+                               oninput="validateEditCollateralAmount()" />
+                    </div>
+                    <div id="editCollateralHint" class="form-text text-info"></div>
+                    <div id="editCollateralValidation" class="text-danger mt-1"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveCollateralEditBtn" onclick="saveCollateralEdit()">
+                    <i class="bi bi-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Ensure buttons reserve their width while spinners show */
+    .btn .spinner-border-sm {
+        vertical-align: middle;
+    }
+    /* Optional: prevent layout shift for small buttons */
+    .btn-sm .spinner-border-sm {
+        width: 0.9rem;
+        height: 0.9rem;
+        border-width: 0.15em;
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // ==================== SECTION TOGGLING ====================
+        function showSection(section) {
+            const memberSection = document.getElementById('memberGuarantorSection');
+            const collateralSection = document.getElementById('collateralSection');
+            const memberBtn = document.getElementById('showMemberGuarantorBtn');
+            const collateralBtn = document.getElementById('showCollateralBtn');
+
+            if (section === 'memberGuarantor') {
+                memberSection.style.display = 'block';
+                collateralSection.style.display = 'none';
+                memberBtn.classList.add('active', 'btn-primary');
+                memberBtn.classList.remove('btn-outline-primary');
+                collateralBtn.classList.remove('active', 'btn-success');
+                collateralBtn.classList.add('btn-outline-success');
+            } else {
+                memberSection.style.display = 'none';
+                collateralSection.style.display = 'block';
+                collateralBtn.classList.add('active', 'btn-success');
+                collateralBtn.classList.remove('btn-outline-success');
+                memberBtn.classList.remove('active', 'btn-primary');
+                memberBtn.classList.add('btn-outline-primary');
+            }
+        }
+
+        // ==================== GLOBALS ====================
+        let pendingGuarantors = [];
+        let selectedGuarantorData = null;
+        let isAmountValid = false;
+        let isGuarantorSelected = false;
+        let selectedCollateralPercentage = 0;
+        let isDocumentValid = false;
+        let currentEditMaxAmount = 0;
+
+        const isSelfGuarantee = @(isSelfGuarantee.ToString().ToLower());
+        const loanAmount = @((loan?.LoanAmt ?? 0));
+        const currentGuarantee = @totalGuarantee;
+        const applicantMemberNo = '@loan?.MemberNo';
+        const isApplicantGuarantor = @(isApplicantGuarantor.ToString().ToLower());
+        const maxGuarantors = @maxGuarantors;
+        const assignedCount = @assignedCount;
+        const loanNo = '@loan?.LoanNo';
+        const companyCode = '@companyCode';
+        const remainingAmount = @remainingAmount;
+        const existingGuarantorsList = @Html.Raw(existingGuarantorsJson);
+        const selfGuaranteePercent = @selfGuaranteePercent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const otherGuarantorPercent = @otherGuarantorPercent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // ==================== MEMBER SEARCH (same as AssignGuarantor) ====================
+        async function searchMembersForGuarantor() {
+            const searchTerm = document.getElementById('searchMemberInput').value.trim();
+            if (searchTerm.length < 3) {
+                Swal.fire('Warning', 'Please enter at least 3 characters', 'warning');
+                return;
+            }
+            document.getElementById('memberSearchLoading').style.display = 'block';
+            document.getElementById('memberSearchResults').style.display = 'none';
+            document.getElementById('memberSearchResultsBody').innerHTML = '';
+
+            try {
+                const response = await fetch(`/api/LoanApi/search?searchTerm=${encodeURIComponent(searchTerm)}&companyCode=${companyCode}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success && data.data && data.data.length > 0) {
+                        displayMemberSearchResults(data.data);
+                    } else {
+                        document.getElementById('memberSearchResultsBody').innerHTML =
+                            '<tr><td colspan="7" class="text-center text-danger">No members found</td></tr>';
+                        document.getElementById('memberSearchResults').style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Error searching members', 'error');
+            } finally {
+                document.getElementById('memberSearchLoading').style.display = 'none';
+            }
+        }
+
+        function displayMemberSearchResults(members) {
+            const tbody = document.getElementById('memberSearchResultsBody');
+            tbody.innerHTML = '';
+            members.forEach(m => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-success" onclick="selectGuarantor('${m.memberNo}')">
+                            <i class="bi bi-check"></i> Select
+                        </button>
+                    </td>
+                    <td><strong>${escapeHtml(m.memberNo)}</strong></td>
+                    <td>${escapeHtml(m.surname)} ${escapeHtml(m.otherNames)}</td>
+                    <td>${escapeHtml(m.idno || 'N/A')}</td>
+                    <td>${escapeHtml(m.phoneNo || 'N/A')}</td>
+                    <td class="text-end">KES ${(m.availableDeposits || 0).toLocaleString()}</td>
+                    <td><span class="badge ${m.status == 1 ? 'bg-success' : 'bg-danger'}">${m.status == 1 ? 'Active' : 'Inactive'}</span></td>`;
+            });
+            document.getElementById('memberSearchResults').style.display = 'block';
+        }
+
+        async function selectGuarantor(memberNo) {
+            if (pendingGuarantors.find(g => g.memberNo === memberNo)) {
+                Swal.fire('Warning', 'Already in pending list', 'warning'); return;
+            }
+            if (existingGuarantorsList.some(g => g.guarantorMemberNo === memberNo)) {
+                Swal.fire('Warning', 'Already a saved guarantor', 'warning'); return;
+            }
+            const isSelf = memberNo === applicantMemberNo;
+            if (isSelf && !isSelfGuarantee) { Swal.fire('Error', 'Self guarantee not allowed', 'error'); return; }
+            if (isSelf && isApplicantGuarantor) { Swal.fire('Warning', 'Already a guarantor', 'warning'); return; }
+
+            Swal.fire({ title: 'Validating...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const url = `/api/LoanApi/validate-guarantor?memberNo=${encodeURIComponent(memberNo)}&loanNo=${encodeURIComponent(loanNo)}&companyCode=${encodeURIComponent(companyCode)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                Swal.close();
+                if (!data.success) { Swal.fire('Error', data.message, 'error'); return; }
+
+                selectedGuarantorData = data.data;
+                selectedGuarantorData.memberNo = memberNo;
+                isGuarantorSelected = true;
+
+                document.getElementById('selectedGuarantorName').innerHTML = `<strong>${data.data.name || memberNo}</strong>`;
+                document.getElementById('selectedGuarantorMemberNo').innerHTML = memberNo;
+                document.getElementById('selectedGuarantorDeposits').innerHTML = `KES ${(data.data.availableAmount || 0).toLocaleString()}`;
+                document.getElementById('selectedGuarantorCard').style.display = 'block';
+                document.getElementById('guaranteeAmountSection').style.display = 'block';
+
+                const currentTotal = currentGuarantee + getPendingTotal();
+                const maxByLoan = Math.max(0, loanAmount - currentTotal);
+                const available = data.data.availableAmount || 0;
+                const applied = isSelf ? selfGuaranteePercent : otherGuarantorPercent;
+                const maxPledge = available * (applied / 100);
+                const maxGuarantee = Math.max(0, Math.min(maxPledge, maxByLoan));
+
+                const input = document.getElementById('guaranteeAmount');
+                input.value = '';
+                input.setAttribute('max', maxGuarantee);
+                input.setAttribute('min', 1000);
+
+                document.getElementById('amountHint').innerHTML =
+                    `${isSelf ? '🔵 Self' : '🟢 Member'} Guarantee - up to ${applied}% of deposits<br />
+                     Available: KES ${available.toLocaleString()} × ${applied}% = <strong>KES ${maxPledge.toLocaleString()}</strong><br />
+                     <strong>Maximum guarantee: KES ${maxGuarantee.toLocaleString()}</strong>`;
+
+                document.getElementById('memberSearchResults').style.display = 'none';
+                document.getElementById('searchMemberInput').value = '';
+
+                Swal.fire('Success', `${data.data.name} eligible. Max: KES ${maxGuarantee.toLocaleString()}`, 'success');
+            } catch (err) {
+                Swal.close();
+                Swal.fire('Error', 'Validation error: ' + err.message, 'error');
+            }
+        }
+
+        function clearSelectedGuarantor() {
+            selectedGuarantorData = null;
+            isGuarantorSelected = false;
+            document.getElementById('selectedGuarantorCard').style.display = 'none';
+            document.getElementById('guaranteeAmountSection').style.display = 'none';
+            document.getElementById('guaranteeAmount').value = '';
+            document.getElementById('amountValidation').innerHTML = '';
+            document.getElementById('addToPendingBtn').disabled = true;
+        }
+        function clearMemberSearch() {
+            document.getElementById('searchMemberInput').value = '';
+            document.getElementById('memberSearchResults').style.display = 'none';
+            document.getElementById('memberSearchResultsBody').innerHTML = '';
+        }
+
+        document.getElementById('guaranteeAmount')?.addEventListener('input', function() {
+            const input = this;
+            const amount = parseFloat(input.value) || 0;
+            const max = parseFloat(input.getAttribute('max')) || 0;
+            const v = document.getElementById('amountValidation');
+            if (!isGuarantorSelected) { v.innerHTML = 'Select a guarantor first'; document.getElementById('addToPendingBtn').disabled = true; return; }
+            if (amount <= 0) { v.innerHTML = ''; document.getElementById('addToPendingBtn').disabled = true; return; }
+            if (amount > max) { v.innerHTML = `Cannot exceed KES ${max.toLocaleString()}`; document.getElementById('addToPendingBtn').disabled = true; return; }
+            v.innerHTML = '<i class="bi bi-check-circle text-success"></i> Valid';
+            document.getElementById('addToPendingBtn').disabled = false;
+        });
+
+        // ==================== PENDING LIST ====================
+        function getPendingTotal() {
+            return pendingGuarantors.reduce((s, g) => s + g.amount, 0);
+        }
+        function addToPendingList() {
+            const amount = parseFloat(document.getElementById('guaranteeAmount').value) || 0;
+            const remarks = document.getElementById('remarks').value;
+            const max = parseFloat(document.getElementById('guaranteeAmount').getAttribute('max')) || 0;
+            if (amount <= 0 || amount > max) { Swal.fire('Error', 'Invalid amount', 'error'); return; }
+            pendingGuarantors.push({
+                memberNo: selectedGuarantorData.memberNo,
+                name: selectedGuarantorData.name,
+                amount, availableDeposits: selectedGuarantorData.availableAmount,
+                remarks
+            });
+            updatePendingList();
+            clearSelectedGuarantor();
+            document.getElementById('saveAllGuarantorsBtn').style.display = 'inline-block';
+        }
+        function removeFromPendingList(index) {
+            pendingGuarantors.splice(index, 1);
+            updatePendingList();
+            if (pendingGuarantors.length === 0) document.getElementById('saveAllGuarantorsBtn').style.display = 'none';
+        }
+        function updatePendingList() {
+            const tbody = document.getElementById('pendingGuarantorsBody');
+            const card = document.getElementById('pendingGuarantorsCard');
+            document.getElementById('pendingGuarantorsCount').innerText = pendingGuarantors.length;
+            if (pendingGuarantors.length === 0) { card.style.display = 'none'; return; }
+            card.style.display = 'block';
+            tbody.innerHTML = '';
+            pendingGuarantors.forEach((g, i) => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<code>${escapeHtml(g.memberNo)}</code>`;
+                row.insertCell(1).innerHTML = `<strong>${escapeHtml(g.name)}</strong>`;
+                row.insertCell(2).innerHTML = `<span class="fw-bold text-success">KES ${g.amount.toLocaleString()}</span>`;
+                row.insertCell(3).innerHTML = `<span class="text-info">KES ${g.availableDeposits.toLocaleString()}</span>`;
+                row.insertCell(4).innerHTML = escapeHtml(g.remarks) || '-';
+                row.insertCell(5).innerHTML = `<button type="button" class="btn btn-sm btn-danger" onclick="removeFromPendingList(${i})"><i class="bi bi-trash"></i></button>`;
+            });
+        }
+
+        // ==================== SAVE ALL NEW GUARANTORS ====================
+        async function saveAllGuarantors() {
+            if (pendingGuarantors.length === 0) { Swal.fire('Info', 'No pending guarantors', 'info'); return; }
+            const btn = document.getElementById('saveAllGuarantorsBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+            let successCount = 0;
+            let errors = [];
+            try {
+                for (const g of pendingGuarantors) {
+                    const fd = new FormData();
+                    fd.append('loanNo', loanNo);
+                    fd.append('guarantorMemberNo', g.memberNo);
+                    fd.append('guaranteeAmount', g.amount);
+                    fd.append('remarks', g.remarks || '');
+                    fd.append('__RequestVerificationToken',
+                        document.querySelector('input[name="__RequestVerificationToken"]').value);
+                    const res = await fetch('/LoanMvc/AddGuarantor', { method: 'POST', body: fd });
+                    const data = await res.json();
+                    if (data.success) successCount++; else errors.push(`${g.name}: ${data.message}`);
+                }
+                if (successCount > 0) {
+                    Swal.fire('Success', `${successCount} guarantor(s) added!`, 'success')
+                        .then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', errors.join('\n'), 'error');
+                    btn.disabled = false; btn.innerHTML = orig;
+                }
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+                btn.disabled = false; btn.innerHTML = orig;
+            }
+        }
+
+         // ==================== REMOVE EXISTING (HARD DELETE) ====================
+         async function removeSavedGuarantor(id, btn) {
+             const r = await Swal.fire({
+                 title: 'Delete Guarantor?',
+                 text: 'This will permanently remove the guarantor from this loan.',
+                 icon: 'warning',
+                 showCancelButton: true,
+                 confirmButtonColor: '#d33',
+                 confirmButtonText: 'Yes, delete'
+             });
+
+             if (!r.isConfirmed) return;
+
+             const ok = await withSpinner(btn, async () => {
+                 const fd = new FormData();
+                 fd.append('guarantorId', id);
+                 fd.append('loanNo', loanNo);
+                 fd.append('reason', 'Deleted by user from guarantor assignment page');
+                 fd.append('__RequestVerificationToken',
+                     document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+                 const res = await fetch('/LoanMvc/DeleteGuarantor', { method: 'POST', body: fd });
+                 const data = await res.json();
+                 return data;
+             }, 'Deleting...');
+
+             if (ok && ok.success) {
+                 // ---- Remove the row from the DOM without a full reload ----
+                 const row = document.getElementById('savedGuarantor_' + id);
+                 if (row) row.remove();
+
+                 // ---- Update the counters / progress bar ----
+                 // Recompute totals from the remaining saved rows (or simply reload for accuracy)
+                 Swal.fire('Deleted', 'Guarantor has been removed from the loan.', 'success')
+                     .then(() => window.location.reload()); // optional: reload to recalc totals
+             } else {
+                 Swal.fire('Error', (ok && ok.message) || 'Failed to delete guarantor', 'error');
+             }
+         }
+
+        // // ==================== REMOVE EXISTING ====================
+        // async function removeSavedGuarantor(id) {
+        //     const r = await Swal.fire({
+        //         title: 'Remove Guarantor?', icon: 'warning',
+        //         showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, remove'
+        //     });
+        //     if (!r.isConfirmed) return;
+        //     const fd = new FormData();
+        //     fd.append('guarantorId', id);
+        //     fd.append('loanNo', loanNo);
+        //     fd.append('__RequestVerificationToken',
+        //         document.querySelector('input[name="__RequestVerificationToken"]').value);
+        //     const res = await fetch('/LoanMvc/RejectGuarantor', { method: 'POST', body: fd });
+        //     if (res.ok) { Swal.fire('Removed', 'Guarantor removed', 'success').then(() => window.location.reload()); }
+        //     else { Swal.fire('Error', 'Failed to remove', 'error'); }
+        // }
+
+        // ==================== EDIT MEMBER GUARANTOR ====================
+        function openEditGuarantorModal(id, memberNo, name, amount, remarks) {
+            document.getElementById('editGuarantorId').value = id;
+            document.getElementById('editGuarantorMemberNo').value = memberNo;
+            document.getElementById('editGuarantorName').value = name + ' (' + memberNo + ')';
+            document.getElementById('editGuaranteeAmount').value = amount;
+            document.getElementById('editRemarks').value = remarks || '';
+            document.getElementById('editAmountValidation').innerHTML = '';
+
+            const isSelf = (memberNo === applicantMemberNo);
+            const applied = isSelf ? selfGuaranteePercent : otherGuarantorPercent;
+            const loanRemaining = Math.max(0, loanAmount - (currentGuarantee - amount));
+            currentEditMaxAmount = loanRemaining;
+
+            document.getElementById('editGuaranteeAmount').setAttribute('max', loanRemaining);
+            document.getElementById('editAmountHint').innerHTML =
+                `${isSelf ? 'Self' : 'Member'} guarantee - up to ${applied}% of deposits<br />
+                 <strong>Maximum: KES ${loanRemaining.toLocaleString()}</strong>`;
+
+            new bootstrap.Modal(document.getElementById('editGuarantorModal')).show();
+        }
+        function validateEditAmount() {
+            const v = parseFloat(document.getElementById('editGuaranteeAmount').value) || 0;
+            const div = document.getElementById('editAmountValidation');
+            if (v < 1000) { div.innerHTML = 'Minimum KES 1,000'; return false; }
+            if (v > currentEditMaxAmount) { div.innerHTML = `Cannot exceed KES ${currentEditMaxAmount.toLocaleString()}`; return false; }
+            div.innerHTML = '<i class="bi bi-check-circle text-success"></i> Valid';
+            return true;
+        }
+        document.getElementById('editGuaranteeAmount')?.addEventListener('input', validateEditAmount);
+
+        async function saveGuarantorEdit() {
+            if (!validateEditAmount()) { Swal.fire('Validation', 'Invalid amount', 'warning'); return; }
+            const btn = document.getElementById('saveGuarantorEditBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+
+            const fd = new FormData();
+            fd.append('guarantorId', document.getElementById('editGuarantorId').value);
+            fd.append('loanNo', loanNo);
+            fd.append('guaranteeAmount', document.getElementById('editGuaranteeAmount').value);
+            fd.append('remarks', document.getElementById('editRemarks').value);
+            fd.append('__RequestVerificationToken',
+                document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            try {
+                const res = await fetch('/LoanMvc/UpdateGuarantor', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.success) {
+                    Swal.fire('Updated', data.message, 'success').then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', data.message, 'error');
+                    btn.disabled = false; btn.innerHTML = orig;
+                }
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+                btn.disabled = false; btn.innerHTML = orig;
+            }
+        }
+
+        // ==================== COLLATERAL ADD ====================
+        function onCollateralChange() {
+            const sel = document.getElementById('colCode');
+            const opt = sel.options[sel.selectedIndex];
+            if (opt && opt.value) {
+                selectedCollateralPercentage = parseFloat(opt.getAttribute('data-percentage')) || 0;
+                document.getElementById('collateralAmountHint').innerHTML =
+                    `Can guarantee up to ${selectedCollateralPercentage}% of market value`;
+                isDocumentValid = false;
+                document.getElementById('documentInfo').innerHTML = '';
+                calculateMaxGuarantee();
+            }
+        }
+        function calculateMaxGuarantee() {
+            const mv = parseFloat(document.getElementById('marketValue').value) || 0;
+            const maxFromCollateral = mv * (selectedCollateralPercentage / 100);
+            const max = Math.min(maxFromCollateral, remainingAmount);
+            const input = document.getElementById('collateralGuaranteeAmount');
+            input.setAttribute('max', max);
+            document.getElementById('addCollateralBtn').disabled = !(isDocumentValid && max > 0);
+            if (max > 0 && selectedCollateralPercentage > 0) {
+                document.getElementById('collateralAmountHint').innerHTML =
+                    `Maximum: KES ${max.toLocaleString()} (${selectedCollateralPercentage}% of KES ${mv.toLocaleString()})`;
+            }
+        }
+        async function searchDocument() {
+            const colCode = document.getElementById('colCode').value;
+            const docNo = document.getElementById('docNo').value.trim();
+            if (!colCode || !docNo) { Swal.fire('Warning', 'Select collateral and enter document no', 'warning'); return; }
+            const info = document.getElementById('documentInfo');
+            info.innerHTML = '<div class="alert alert-info">Checking...</div>';
+            try {
+                const res = await fetch(`/api/CollateralGuaranteeApi/check-document?colCode=${colCode}&docNo=${encodeURIComponent(docNo)}&companyCode=${companyCode}`);
+                const data = await res.json();
+                if (data.exists) {
+                    info.innerHTML = `<div class="alert alert-danger">Document already used for loan ${data.loanNo || 'another loan'}</div>`;
+                    isDocumentValid = false;
+                } else {
+                    info.innerHTML = `<div class="alert alert-success">Document available</div>`;
+                    isDocumentValid = true;
+                    calculateMaxGuarantee();
+                }
+            } catch { info.innerHTML = '<div class="alert alert-danger">Error checking</div>'; }
+        }
+        async function addCollateralGuarantee() {
+            const colCode = document.getElementById('colCode').value;
+            const docNo = document.getElementById('docNo').value.trim();
+            const mv = parseFloat(document.getElementById('marketValue').value) || 0;
+            const amt = parseFloat(document.getElementById('collateralGuaranteeAmount').value) || 0;
+            const remarks = document.getElementById('collateralRemarks').value;
+            if (!colCode || !docNo || !isDocumentValid || mv <= 0 || amt <= 0) {
+                Swal.fire('Error', 'Please complete all fields', 'error'); return;
+            }
+            const btn = document.getElementById('addCollateralBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = 'Processing...';
+            try {
+                const fd = new FormData();
+                fd.append('LoanNo', loanNo);
+                fd.append('MemberNo', applicantMemberNo);
+                fd.append('ColCode', colCode);
+                fd.append('DocNo', docNo);
+                fd.append('MarketValue', mv);
+                fd.append('GuaranteeAmount', amt);
+                fd.append('Remarks', remarks);
+                fd.append('CompanyCode', companyCode);
+                fd.append('__RequestVerificationToken',
+                    document.querySelector('input[name="__RequestVerificationToken"]').value);
+                const res = await fetch('/LoanMvc/AddCollateralGuarantee', { method: 'POST', body: fd });
+                Swal.fire('Submitted', 'Collateral guarantee processing', 'success')
+                    .then(() => window.location.reload());
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+                btn.disabled = false; btn.innerHTML = orig;
+            }
+        }
+        async function removeCollateralGuarantee(id) {
+            const r = await Swal.fire({
+                title: 'Release Collateral?', icon: 'warning',
+                input: 'textarea', inputPlaceholder: 'Reason for release...',
+                showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, release',
+                preConfirm: (reason) => { if (!reason) { Swal.showValidationMessage('Reason required'); return false; } return reason; }
+            });
+            if (!r.isConfirmed || !r.value) return;
+            const fd = new FormData();
+            fd.append('collateralGuaranteeId', id);
+            fd.append('loanNo', loanNo);
+            fd.append('reason', r.value);
+            fd.append('__RequestVerificationToken',
+                document.querySelector('input[name="__RequestVerificationToken"]').value);
+            const res = await fetch('/LoanMvc/RemoveCollateralGuarantee', { method: 'POST', body: fd });
+            if (res.ok) { Swal.fire('Released', 'Collateral released', 'success').then(() => window.location.reload()); }
+            else { Swal.fire('Error', 'Failed to release', 'error'); }
+        }
+
+        // ==================== EDIT COLLATERAL GUARANTEE ====================
+        function openEditCollateralModal(id, colCode, description, docNo, marketValue, amount) {
+            document.getElementById('editCollateralId').value = id;
+            document.getElementById('editCollateralName').value = colCode + ' - ' + description;
+            document.getElementById('editCollateralDocNo').value = docNo;
+            document.getElementById('editCollateralMarketValue').value = marketValue;
+            document.getElementById('editCollateralAmount').value = amount;
+            document.getElementById('editCollateralValidation').innerHTML = '';
+
+            // Percentage is derived from original market value vs. amount? Not reliable.
+            // Instead: use the option's data-percentage if present.
+            const opt = Array.from(document.getElementById('colCode')?.options || [])
+                .find(o => o.value === colCode);
+            const pct = opt ? parseFloat(opt.getAttribute('data-percentage')) || 0 : 0;
+            document.getElementById('editCollateralMaxPercent').value = pct;
+
+            validateEditCollateralAmount();
+            new bootstrap.Modal(document.getElementById('editCollateralModal')).show();
+        }
+
+        function validateEditCollateralAmount() {
+            const mv = parseFloat(document.getElementById('editCollateralMarketValue').value) || 0;
+            const amt = parseFloat(document.getElementById('editCollateralAmount').value) || 0;
+            const pct = parseFloat(document.getElementById('editCollateralMaxPercent').value) || 0;
+            const maxFromPct = mv * (pct / 100);
+            // Total cap across loan (excluding this row)
+            const otherTotal = currentGuarantee - (@totalCollateralGuarantee) + @totalMemberGuarantee;
+            // We approximate by cap to loan remaining + this row's prior amount
+            const priorAmount = 0; // simplified
+            const loanCap = Math.max(0, loanAmount - (currentGuarantee - amt));
+            const max = Math.min(maxFromPct, loanCap);
+
+            document.getElementById('editCollateralHint').innerHTML =
+                `${pct}% of MV = KES ${maxFromPct.toLocaleString()} | Loan cap: KES ${loanCap.toLocaleString()}<br />
+                 <strong>Max: KES ${max.toLocaleString()}</strong>`;
+
+            const div = document.getElementById('editCollateralValidation');
+            if (amt < 1000) { div.innerHTML = 'Minimum KES 1,000'; return false; }
+            if (amt > max) { div.innerHTML = `Cannot exceed KES ${max.toLocaleString()}`; return false; }
+            div.innerHTML = '<i class="bi bi-check-circle text-success"></i> Valid';
+            return true;
+        }
+
+        async function saveCollateralEdit() {
+            if (!validateEditCollateralAmount()) { Swal.fire('Validation', 'Invalid amount', 'warning'); return; }
+            const btn = document.getElementById('saveCollateralEditBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Saving...';
+
+            const fd = new FormData();
+            fd.append('collateralGuaranteeId', document.getElementById('editCollateralId').value);
+            fd.append('loanNo', loanNo);
+            fd.append('marketValue', document.getElementById('editCollateralMarketValue').value);
+            fd.append('guaranteeAmount', document.getElementById('editCollateralAmount').value);
+            fd.append('__RequestVerificationToken',
+                document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+            try {
+                const res = await fetch('/LoanMvc/UpdateCollateralGuarantee', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.success) {
+                    Swal.fire('Updated', data.message, 'success').then(() => window.location.reload());
+                } else {
+                    Swal.fire('Error', data.message, 'error');
+                    btn.disabled = false; btn.innerHTML = orig;
+                }
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+                btn.disabled = false; btn.innerHTML = orig;
+            }
+        }
+
+        // ==================== HELPERS ====================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const d = document.createElement('div');
+            d.textContent = text;
+            return d.innerHTML;
+        }
+        document.getElementById('searchMemberInput')?.addEventListener('keypress', e => {
+            if (e.key === 'Enter') { e.preventDefault(); searchMembersForGuarantor(); }
+        });
+        document.getElementById('docNo')?.addEventListener('keypress', e => {
+            if (e.key === 'Enter') { e.preventDefault(); searchDocument(); }
+        });
+
+        // ==================== SUBMIT TO APPRAISAL SPINNER ====================
+        (function () {
+            const form = document.getElementById('submitToAppraisalForm');
+            const btn  = document.getElementById('submitToAppraisalBtn');
+            if (!form || !btn) return;
+
+            let alreadySubmitting = false;
+
+            form.addEventListener('submit', function (event) {
+                // Guard against double submit
+                if (alreadySubmitting) {
+                    event.preventDefault();
+                    return;
+                }
+                alreadySubmitting = true;
+
+                // Swap to spinner immediately
+                btn.disabled = true;
+                btn.innerHTML =
+                    `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Submitting...`;
+
+                // Prevent the browser from submitting RIGHT NOW, so it can paint
+                // the spinner first. Then re-submit on the next tick.
+                event.preventDefault();
+
+                setTimeout(function () {
+                    // requestSubmit preserves HTML5 validation and re-fires the submit event,
+                    // but `alreadySubmitting` is true so it will not loop.
+                    if (form.requestSubmit) {
+                        form.requestSubmit();
+                    } else {
+                        // Fallback for very old browsers
+                        form.submit();
+                    }
+                }, 50);
+            });
+        })();
+
+        // ==================== SPINNER HELPER ====================
+       async function withSpinner(buttonOrId, asyncFn, spinnerText = 'Processing...') {
+            const btn = typeof buttonOrId === 'string'
+                ? document.getElementById(buttonOrId)
+                : buttonOrId;
+
+            if (!btn) return await asyncFn();
+
+            const originalHtml = btn.innerHTML;
+            const originalDisabled = btn.disabled;
+
+            btn.disabled = true;
+            btn.innerHTML =
+                `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${spinnerText}`;
+
+            try {
+                return await asyncFn();
+            } finally {
+                btn.innerHTML = originalHtml;
+                btn.disabled = originalDisabled;
+            }
+        }
+    </script>
+}

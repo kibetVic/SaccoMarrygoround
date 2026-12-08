@@ -1,0 +1,244 @@
+﻿@model SACCOBlockChainSystem.Controllers.SavingsDashboardViewModel
+
+@{
+    ViewData["Title"] = "Savings Dashboard";
+}
+
+<div class="container-fluid">
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">
+            <i class="bi bi-piggy-bank text-success"></i> Savings Dashboard
+        </h4>
+        <span class="text-muted">
+            <i class="bi bi-building"></i> Company: <strong>@Model.CompanyCode</strong>
+        </span>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- SUMMARY CARDS -->
+    <!-- ============================================================ -->
+    <div class="row mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">TOTAL SAVINGS</h6>
+                    <h2 class="fw-bold text-success">KES @Model.TotalSavings.ToString("N2")</h2>
+                    <small class="text-muted">@Model.TotalRecords record(s)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">TOTAL CAPITAL</h6>
+                    <h2 class="fw-bold text-primary">KES @Model.TotalCapital.ToString("N2")</h2>
+                    <small class="text-muted">Share capital contributions</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">GRAND TOTAL</h6>
+                    <h2 class="fw-bold text-dark">KES @Model.TotalAmount.ToString("N2")</h2>
+                    <small class="text-muted">Savings + Capital</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">BLOCKCHAIN STATUS</h6>
+                    <h5 class="fw-bold">
+                        <span class="text-success">@Model.VerifiedCount verified</span>
+                        <span class="text-muted"> / </span>
+                        <span class="text-warning">@Model.PendingCount pending</span>
+                    </h5>
+                    <small class="text-muted">Out of @Model.TotalRecords record(s)</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- BY SHARE TYPE SUMMARY -->
+    <!-- ============================================================ -->
+    @if (Model.ByShareType.Any())
+    {
+        <div class="card shadow mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="mb-0">
+                    <i class="bi bi-pie-chart-fill"></i> Summary by Share Type
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Share Type</th>
+                                <th class="text-end">Total Amount (KES)</th>
+                                <th class="text-end">Records</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in Model.ByShareType)
+                            {
+                                <tr>
+                                    <td><code>@g.SharesCode</code></td>
+                                    <td>@g.SharesType</td>
+                                    <td class="text-end fw-bold">@g.TotalAmount.ToString("N2")</td>
+                                    <td class="text-end">@g.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="table-dark">
+                            <tr>
+                                <th colspan="2" class="text-end">TOTAL:</th>
+                                <th class="text-end">@Model.TotalAmount.ToString("N2")</th>
+                                <th class="text-end">@Model.TotalRecords</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- ============================================================ -->
+    <!-- TRANSACTION HISTORY -->
+    <!-- ============================================================ -->
+    <div class="card shadow">
+
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-list-ul"></i> Savings Transaction History
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.Rows.Any())
+            {
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    No savings or capital contributions found for this company.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-hover" id="savingsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Member No</th>
+                                <th>Member Name</th>
+                                <th>ID No</th>
+                                <th>Share Type</th>
+                                <th>Type</th>
+                                <th class="text-end">Amount (KES)</th>
+                                <th>Date</th>
+                                <th>Receipt No</th>
+                                <th>Transaction No</th>
+                                <th class="text-center">Blockchain</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                int serial = 1;
+                            }
+                            @foreach (var item in Model.Rows)
+                            {
+                                <tr>
+                                    <td>@serial</td>
+                                    <td><strong>@item.MemberNo</strong></td>
+                                    <td>@item.MemberName</td>
+                                    <td>@item.IdNo</td>
+                                    <td>@item.SharesType</td>
+                                    <td>
+                                        @if (string.Equals(item.Remarks, "savings", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-info">Savings</span>
+                                        }
+                                        else if (string.Equals(item.Remarks, "capital", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="badge bg-primary">Capital</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@item.Remarks</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold">@item.Amount.ToString("N2")</td>
+                                    <td>@(item.ContrDate?.ToString("dd MMM yyyy HH:mm") ?? "-")</td>
+                                    <td><code>@item.ReceiptNo</code></td>
+                                    <td><code>@item.TransactionNo</code></td>
+                                    <td class="text-center">
+                                        @if (item.IsVerified)
+                                        {
+                                            <span class="badge bg-success" title="@item.BlockchainTxId">VERIFIED</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">PENDING</span>
+                                        }
+                                    </td>
+                                </tr>
+                                serial++;
+                            }
+                        </tbody>
+                        <tfoot class="table-dark">
+                            <tr>
+                                <th colspan="6" class="text-end">TOTAL:</th>
+                                <th class="text-end">@Model.TotalAmount.ToString("N2")</th>
+                                <th colspan="4"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable && document.getElementById('savingsTable')) {
+                $('#savingsTable').DataTable({
+                    order: [[7, 'desc']],
+                    pageLength: 25,
+                    responsive: true,
+                    columnDefs: [
+                        { orderable: false, targets: [0, 10] },
+                        { className: 'text-end', targets: [6] }
+                    ],
+                    language: {
+                        search: 'Search savings:',
+                        lengthMenu: 'Show _MENU_ records'
+                    }
+                });
+            }
+        });
+    </script>
+}

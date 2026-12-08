@@ -1,0 +1,517 @@
+﻿@model List<SACCOBlockChainSystem.Models.UserRole>
+
+@{
+    ViewData["Title"] = "User Roles";
+    Layout = "_Layout";
+
+    // ✅ ONLY Super Admin can modify. Everyone else is view-only.
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    var userGroup = User.FindFirst("UserGroup")?.Value;
+    bool canModify = userRole == "Super Admin" || userGroup == "Super Admin" || userRole == "System Administrator"
+                || userGroup == "System Administrator";
+}
+
+<div class="container-fluid py-4">
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- FORM CARD (only rendered for Super Admin) -->
+    @if (canModify)
+    {
+        <div class="card mb-4 shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="fas fa-user-tag me-2"></i>User Role Management</h4>
+            </div>
+            <div class="card-body">
+                <form id="roleForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="RoleId" value="0" />
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="required">Role Name</label>
+                            <input type="text" id="RoleName" class="form-control" maxlength="50" />
+                            <span id="roleNameError" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label>Description</label>
+                            <input type="text" id="Description" class="form-control" maxlength="200" />
+                            <span id="descriptionError" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-1">
+                            <label>Order</label>
+                            <input type="number" id="DisplayOrder" class="form-control" value="0" />
+                        </div>
+                        <div class="col-md-2">
+                            <label>Status</label>
+                            <div class="form-check form-switch mt-2">
+                                <input type="checkbox" id="IsActive" class="form-check-input" checked />
+                                <label class="form-check-label" for="IsActive">Active</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" id="btnSave">
+                            <i class="fas fa-save me-1"></i> Save
+                        </button>
+                        <button type="button" class="btn btn-warning" id="btnUpdate" style="display:none;">
+                            <i class="fas fa-edit me-1"></i> Update
+                        </button>
+                        <button type="button" class="btn btn-danger" id="btnDelete" style="display:none;">
+                            <i class="fas fa-trash me-1"></i> Delete
+                        </button>
+                        <button type="button" class="btn btn-dark" id="btnNew">
+                            <i class="fas fa-plus me-1"></i> New
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>
+            You have <strong>view-only</strong> access. Only <strong>Super Administrators</strong> can create, update, or delete user roles.
+        </div>
+    }
+
+    <!-- LIST CARD -->
+    <div class="card shadow">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Existing Roles</h5>
+            <span class="badge bg-light text-dark">@Model.Count total</span>
+        </div>
+        <div class="card-body">
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="roleSearchInput" class="form-control"
+                               placeholder="Search by role name or description..." autocomplete="off" />
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="rolesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:50px;">#</th>
+                            <th>Role Name</th>
+                            <th>Description</th>
+                            <th style="width:90px;">Order</th>
+                            <th style="width:110px;">Status</th>
+                            <th>Created</th>
+                            <th>Updated</th>
+                            @if (canModify)
+                            {
+                                <th style="width:100px;">Action</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody id="rolesTableBody">
+                        @{
+                            var counter = 1;
+                        }
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var role in Model)
+                            {
+                                var statusText = role.IsActive ? "Active" : "Inactive";
+                                var statusClass = role.IsActive ? "bg-success" : "bg-secondary";
+
+                                <tr data-id="@role.Id"
+                                    data-rolename="@role.RoleName"
+                                    data-description="@role.Description"
+                                    data-order="@role.DisplayOrder"
+                                    data-isactive="@role.IsActive.ToString().ToLower()"
+                                    data-created="@role.CreatedAt.ToString("yyyy-MM-dd HH:mm")"
+                                    data-updated="@(role.UpdatedAt?.ToString("yyyy-MM-dd HH:mm") ?? "")">
+                                    <td class="row-number">@counter</td>
+                                    <td><strong class="role-name">@role.RoleName</strong></td>
+                                    <td class="role-desc">@(string.IsNullOrEmpty(role.Description) ? "—" : role.Description)</td>
+                                    <td class="role-order">@role.DisplayOrder</td>
+                                    <td class="role-status">
+                                        <span class="badge @statusClass status-badge">@statusText</span>
+                                    </td>
+                                    <td class="role-created">@role.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="role-updated">@(role.UpdatedAt?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                                    @if (canModify)
+                                    {
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-info select-btn w-100"
+                                                    data-id="@role.Id">
+                                                <i class="fas fa-edit"></i> Select
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                                counter++;
+                            }
+                        }
+                        else
+                        {
+                            <tr id="noRolesRow">
+                                <td colspan="@(canModify ? 8 : 7)" class="text-center text-muted py-4">
+                                    <i class="fas fa-info-circle"></i> No roles found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="loadingOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; text-align:center; padding-top:20%;">
+    <div class="spinner-border text-light" style="width:3rem; height:3rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <div class="text-light mt-2">Processing...</div>
+</div>
+
+@section Styles {
+    <style>
+        .required:after {
+            content: " *";
+            color: red;
+        }
+
+        .table-primary {
+            background-color: #cfe2ff !important;
+        }
+
+        .card {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        #rolesTableBody tr {
+            transition: background-color 0.15s ease;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        const CAN_MODIFY = @(canModify ? "true" : "false");
+        let currentRoleId = null;
+
+        $(document).ready(function () {
+            if (!CAN_MODIFY) return; // view-only: no JS handlers needed
+
+            $('#btnSave').on('click', saveRole);
+            $('#btnUpdate').on('click', updateRole);
+
+            $('#btnDelete').on('click', function () {
+                if (currentRoleId) deleteRole(currentRoleId, $('#RoleName').val());
+            });
+
+            $('#btnNew').on('click', resetForm);
+
+            // ✅ Read role data directly from the clicked row (no AJAX call)
+            $(document).on('click', '.select-btn', function () {
+                const $row = $(this).closest('tr');
+                loadRoleFromRow($row);
+            });
+
+            $('#roleSearchInput').on('keyup', function () {
+                filterTable($(this).val().trim().toLowerCase());
+            });
+
+            $('#clearSearchBtn').on('click', function () {
+                $('#roleSearchInput').val('');
+                filterTable('');
+            });
+        });
+
+        // ============================================================
+        // Fast filter: cache row text once
+        // ============================================================
+        function filterTable(term) {
+            $('#rolesTableBody tr').each(function () {
+                if (this.id === 'noRolesRow') return;
+                const name = this.dataset.rolename?.toLowerCase() || '';
+                const desc = (this.dataset.description || '').toLowerCase();
+                this.style.display = (term === '' || name.includes(term) || desc.includes(term)) ? '' : 'none';
+            });
+        }
+
+        // ============================================================
+        // Populate form straight from the row (no AJAX) → instant
+        // ============================================================
+        function loadRoleFromRow($row) {
+            const id = parseInt($row.data('id'));
+            if (!id) return;
+
+            currentRoleId = id;
+
+            $('#RoleId').val(id);
+            $('#RoleName').val($row.data('rolename') || '');
+            $('#Description').val($row.data('description') || '');
+            $('#DisplayOrder').val(parseInt($row.data('order')) || 0);
+            $('#IsActive').prop('checked', $row.data('isactive') === true || $row.data('isactive') === 'true');
+
+            $('#btnSave').hide();
+            $('#btnUpdate').show();
+            $('#btnDelete').show();
+
+            $('.select-btn').closest('tr').removeClass('table-primary');
+            $row.addClass('table-primary');
+
+            $('html, body').animate({
+                scrollTop: $('.card-header.bg-primary').offset().top - 20
+            }, 300);
+        }
+
+        // ============================================================
+        // SAVE NEW
+        // ============================================================
+        function saveRole() {
+            if (!validateForm()) return;
+            showLoading(true);
+
+            const payload = {
+                RoleName: $('#RoleName').val().trim(),
+                Description: $('#Description').val().trim(),
+                DisplayOrder: parseInt($('#DisplayOrder').val()) || 0,
+                IsActive: $('#IsActive').is(':checked')
+            };
+
+            $.ajax({
+                url: '/UserRoles/Create',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        showNotification(response.message, 'success');
+                        appendRoleRow(response.role);
+                        resetForm();
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function () {
+                    showLoading(false);
+                    showNotification('Error creating role.', 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // UPDATE
+        // ============================================================
+        function updateRole() {
+            if (!validateForm()) return;
+            if (!currentRoleId) {
+                showNotification('Please select a role first.', 'error');
+                return;
+            }
+
+            showLoading(true);
+
+            const payload = {
+                Id: currentRoleId,
+                RoleName: $('#RoleName').val().trim(),
+                Description: $('#Description').val().trim(),
+                DisplayOrder: parseInt($('#DisplayOrder').val()) || 0,
+                IsActive: $('#IsActive').is(':checked')
+            };
+
+            $.ajax({
+                url: '/UserRoles/Update',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        showNotification(response.message, 'success');
+                        updateRoleRow(response.role);
+                        resetForm();
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function () {
+                    showLoading(false);
+                    showNotification('Error updating role.', 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // DELETE
+        // ============================================================
+        function deleteRole(id, name) {
+            if (!confirm(`Are you sure you want to delete role "${name}"?`)) return;
+
+            showLoading(true);
+
+            $.ajax({
+                url: '/UserRoles/Delete/' + id,
+                type: 'DELETE',
+                headers: { 'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val() },
+                success: function (response) {
+                    showLoading(false);
+                    if (response.success) {
+                        showNotification(response.message, 'success');
+                        $(`tr[data-id="${id}"]`).fadeOut(200, function () { $(this).remove(); renumberRows(); });
+                        resetForm();
+                    } else {
+                        showNotification(response.message, 'error');
+                    }
+                },
+                error: function () {
+                    showLoading(false);
+                    showNotification('Error deleting role.', 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // ROW HELPERS (keep the table in sync without a page reload)
+        // ============================================================
+        function appendRoleRow(r) {
+            $('#noRolesRow').remove();
+            const html = buildRowHtml(r);
+            $('#rolesTableBody').append(html);
+            renumberRows();
+        }
+
+        function updateRoleRow(r) {
+            const $row = $(`tr[data-id="${r.id}"]`);
+            if (!$row.length) return;
+            $row.replaceWith(buildRowHtml(r));
+            renumberRows();
+        }
+
+        function buildRowHtml(r) {
+            const active = r.isActive === true || r.isActive === 'true';
+            const statusText = active ? 'Active' : 'Inactive';
+            const statusClass = active ? 'bg-success' : 'bg-secondary';
+            const desc = r.description && r.description.length ? r.description : '—';
+            const created = (r.createdAt || '').toString().replace('T', ' ').substring(0, 16);
+            const updated = (r.updatedAt || '').toString().replace('T', ' ').substring(0, 16) || '—';
+
+            return `
+                <tr data-id="${r.id}"
+                    data-rolename="${escapeHtml(r.roleName)}"
+                    data-description="${escapeHtml(r.description || '')}"
+                    data-order="${r.displayOrder || 0}"
+                    data-isactive="${active}"
+                    data-created="${created}"
+                    data-updated="${updated}">
+                    <td class="row-number"></td>
+                    <td><strong class="role-name">${escapeHtml(r.roleName)}</strong></td>
+                    <td class="role-desc">${escapeHtml(desc)}</td>
+                    <td class="role-order">${r.displayOrder || 0}</td>
+                    <td class="role-status"><span class="badge ${statusClass} status-badge">${statusText}</span></td>
+                    <td class="role-created">${created}</td>
+                    <td class="role-updated">${updated}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-info select-btn w-100" data-id="${r.id}">
+                            <i class="fas fa-edit"></i> Select
+                        </button>
+                    </td>
+                </tr>`;
+        }
+
+        function renumberRows() {
+            $('#rolesTableBody tr').each(function (i) {
+                $(this).find('.row-number').text(i + 1);
+            });
+        }
+
+        function escapeHtml(s) {
+            return $('<div>').text(s || '').html();
+        }
+
+        // ============================================================
+        // VALIDATION / RESET
+        // ============================================================
+        function validateForm() {
+            let ok = true;
+            $('.text-danger').text('');
+
+            if (!$('#RoleName').val().trim()) {
+                $('#roleNameError').text('Role name is required.');
+                ok = false;
+            }
+            if ($('#RoleName').val().trim().length > 50) {
+                $('#roleNameError').text('Max 50 characters.');
+                ok = false;
+            }
+            if ($('#Description').val().trim().length > 200) {
+                $('#descriptionError').text('Max 200 characters.');
+                ok = false;
+            }
+            return ok;
+        }
+
+        function resetForm() {
+            currentRoleId = null;
+            $('#RoleId').val(0);
+            $('#RoleName').val('');
+            $('#Description').val('');
+            $('#DisplayOrder').val(0);
+            $('#IsActive').prop('checked', true);
+
+            $('.text-danger').text('');
+            $('.select-btn').closest('tr').removeClass('table-primary');
+
+            $('#btnSave').show();
+            $('#btnUpdate').hide();
+            $('#btnDelete').hide();
+
+            $('#RoleName').focus();
+        }
+
+        // ============================================================
+        // NOTIFICATIONS + LOADER
+        // ============================================================
+        function showNotification(message, type) {
+            const cls = type === 'error' ? 'danger' : (type === 'success' ? 'success' : 'info');
+            const icon = type === 'error' ? 'exclamation-triangle'
+                       : (type === 'success' ? 'check-circle' : 'info-circle');
+
+            const alertDiv = $(`
+                <div class="alert alert-${cls} alert-dismissible fade show position-fixed top-0 end-0 m-3"
+                     style="z-index:9999; min-width:300px;" role="alert">
+                    <i class="fas fa-${icon} me-2"></i> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+            $('body').append(alertDiv);
+            setTimeout(() => alertDiv.fadeOut('slow', function () { $(this).remove(); }), 3000);
+        }
+
+        function showLoading(show) {
+            show ? $('#loadingOverlay').fadeIn(100) : $('#loadingOverlay').fadeOut(100);
+        }
+    </script>
+}

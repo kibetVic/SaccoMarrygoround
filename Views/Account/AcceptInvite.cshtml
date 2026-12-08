@@ -1,0 +1,845 @@
+﻿@model SACCOBlockChainSystem.Models.ViewModels.AcceptInviteVm
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/AdminLte/dist/assets/img/Easyblock.png" />
+    <title>EasySacco BlockChain System</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-image: url('/images/LoginBackground.png');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 30px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+            body::before {
+                content: "";
+                position: fixed;
+                inset: 0;
+                background: rgba(245, 247, 250, 0.55);
+                z-index: 0;
+                pointer-events: none;
+            }
+
+        .login-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1250px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+        }
+
+        /* ============================================================ */
+        /* HEADER SECTION (Centered at the top)                         */
+        /* ============================================================ */
+        .header-section {
+            text-align: center;
+            padding: 35px 20px 20px;
+            background: #ffffff;
+            border-bottom: 1px solid #f0f4f8;
+        }
+
+        .brand-title {
+            color: #164799;
+            font-weight: 700;
+            margin-bottom: 5px;
+            font-size: 1.6rem;
+        }
+
+        .brand-subtitle {
+            color: #6c757d;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .invite-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 10px 24px;
+            text-align: left;
+        }
+
+            .invite-badge .icon {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: linear-gradient(145deg, #00AEEF, #164799);
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 16px;
+                flex-shrink: 0;
+            }
+
+            .invite-badge .text {
+                font-size: 0.9rem;
+                color: #1e3a8a;
+            }
+
+                .invite-badge .text strong {
+                    color: #164799;
+                }
+
+        /* ============================================================ */
+        /* 3-COLUMN GRID: image | uploads | form                        */
+        /* ============================================================ */
+        .login-row {
+            display: flex;
+            min-height: 520px;
+        }
+
+        /* ---------- Column 1: image / branding ---------- */
+        .image-section {
+            flex: 0.85;
+            background: linear-gradient(145deg, #00AEEF 0%, #164799 100%);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            color: #fff;
+        }
+
+        .blockchain-badge {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            padding: 8px 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-weight: 500;
+            font-size: 0.7rem;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .security-tagline {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .security-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .feature-pill {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 2px 10px;
+            color: white;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .feature-pill i {
+                color: #00ff9d;
+            }
+
+        .image-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            margin-top: auto;
+        }
+
+            .image-wrapper img {
+                width: 100%;
+                height: auto;
+                border-radius: 8px;
+                max-height: 220px;
+                object-fit: contain;
+                display: block;
+            }
+
+        /* ---------- Column 2: uploads panel ---------- */
+        .upload-panel {
+            flex: 0.95;
+            background: #f7fbff;
+            border-right: 1px solid #e3eefc;
+            padding: 30px 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .upload-panel-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: .4px;
+            text-transform: uppercase;
+            color: #164799;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+            .upload-panel-title i {
+                color: #00AEEF;
+            }
+
+        .upload-panel-subtitle {
+            font-size: 0.78rem;
+            color: #6c757d;
+            margin-bottom: 20px;
+        }
+
+        .upload-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #ffffff;
+            border: 2px dashed #cfe2f7;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            transition: all .2s;
+        }
+
+            .upload-item:hover {
+                border-color: #00AEEF;
+            }
+
+        .upload-preview {
+            width: 45px;
+            height: 45px;
+            border-radius: 8px;
+            background: #eaf3ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            font-size: 18px;
+            color: #164799;
+        }
+
+            .upload-preview img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: none;
+            }
+
+        .upload-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .upload-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #164799;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+            .upload-label .required-star {
+                color: #dc3545;
+            }
+
+        .upload-file-name {
+            font-size: 0.72rem;
+            color: #6c757d;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .upload-input {
+            display: none;
+        }
+
+        .upload-btn {
+            flex-shrink: 0;
+            background: linear-gradient(145deg, #00AEEF, #164799);
+            border: 1px solid transparent;
+            color: #fff;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 8px 14px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+            .upload-btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 14px rgba(0, 174, 239, 0.25);
+            }
+
+        .upload-item.has-file {
+            border-style: solid;
+            border-color: #28a745;
+            background: #f1fff5;
+        }
+
+        .upload-item.is-missing {
+            border-color: #dc3545;
+            background: #fff6f6;
+        }
+
+        .upload-error {
+            font-size: 0.75rem;
+            color: #dc3545;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+            .upload-error.show {
+                display: block;
+            }
+
+        /* ---------- Column 3: form section ---------- */
+        .form-section {
+            flex: 1.1;
+            background: white;
+            padding: 30px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .form-control {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+
+            .form-control:focus {
+                border-color: #00AEEF;
+                box-shadow: 0 0 0 0.2rem rgba(0, 174, 239, 0.15);
+            }
+
+        .btn-login {
+            background: linear-gradient(145deg, #00AEEF, #164799);
+            border: none;
+            border-radius: 10px;
+            padding: 12px;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+            .btn-login:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(0, 174, 239, 0.2);
+            }
+
+            .btn-login:disabled {
+                opacity: 0.85;
+                cursor: not-allowed;
+            }
+
+            .btn-login .spinner-border-sm {
+                width: 1rem;
+                height: 1rem;
+                border-width: 0.15em;
+                vertical-align: -0.15em;
+            }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            color: #8f9bb3;
+            font-size: 0.8rem;
+        }
+
+        .validation-summary-errors {
+            background: #fff5f5;
+            border: 1px solid #feb2b2;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #c53030;
+            font-size: 0.85rem;
+        }
+
+        /* Password strength bar */
+        .password-strength {
+            position: relative;
+            height: 6px;
+            border-radius: 3px;
+            background-color: #e9ecef;
+            overflow: hidden;
+        }
+
+            .password-strength::after {
+                content: "";
+                position: absolute;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 0%;
+                border-radius: 3px;
+                background-color: #dc3545;
+                transition: width 0.25s ease, background-color 0.25s ease;
+            }
+
+            .password-strength[data-score="1"]::after {
+                width: 25%;
+                background-color: #dc3545;
+            }
+
+            .password-strength[data-score="2"]::after {
+                width: 50%;
+                background-color: #fd7e14;
+            }
+
+            .password-strength[data-score="3"]::after {
+                width: 75%;
+                background-color: #ffc107;
+            }
+
+            .password-strength[data-score="4"]::after {
+                width: 100%;
+                background-color: #28a745;
+            }
+
+        /* Responsive */
+        @@media (max-width: 992px) {
+            .login-row {
+                flex-direction: column;
+                min-height: auto;
+            }
+
+            .image-section, .upload-panel, .form-section {
+                padding: 30px 20px;
+                border-right: none;
+                border-bottom: 1px solid #e3eefc;
+            }
+
+            .image-wrapper img {
+                max-height: 150px;
+            }
+
+            .form-section {
+                border-bottom: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+
+        <!-- HEADER (Centered) -->
+        <div class="header-section">
+            <h2 class="brand-title">EasySacco MIS</h2>
+            <p class="brand-subtitle">Complete Your Account Setup</p>
+
+            <div class="invite-badge">
+                <div class="icon"><i class="fas fa-user-shield"></i></div>
+                <div class="text">
+                    You were invited as <strong>@Model.UserGroup</strong>
+                    @if (!string.IsNullOrEmpty(Model.CompanyName))
+                    {
+                        <span>at <strong>@Model.CompanyName</strong></span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- FORM WRAPPING THE 3 COLUMNS -->
+        <form asp-action="AcceptInvite" method="post" id="acceptInviteForm" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Token" />
+            <input type="hidden" asp-for="Email" />
+            <input type="hidden" asp-for="CompanyName" />
+            <input type="hidden" asp-for="UserGroup" />
+
+            <div class="login-row">
+                <!-- COLUMN 1: IMAGE -->
+                <div class="image-section">
+                    <div class="blockchain-badge">
+                        <i class="fas fa-link"></i>
+                        <span>Powered by Amtech Reeds Limited</span>
+                    </div>
+
+                    <div class="security-tagline">
+                        You're Invited. Welcome Aboard.
+                    </div>
+
+                    <div class="security-features">
+                        <span class="feature-pill"><i class="fas fa-shield-alt"></i> End-to-End Encryption</span>
+                        <span class="feature-pill"><i class="fas fa-link"></i> Immutable Ledger</span>
+                        <span class="feature-pill"><i class="fas fa-fingerprint"></i> Digital Signatures</span>
+                        <span class="feature-pill"><i class="fas fa-clock"></i> Timestamped Records</span>
+                        <span class="feature-pill"><i class="fas fa-database"></i> Decentralized Storage</span>
+                        <span class="feature-pill"><i class="fas fa-check-circle"></i> Smart Contracts</span>
+                    </div>
+
+                    <div class="image-wrapper">
+                        <img src="~/images/AmtechLogo.png" alt="Blockchain Secure Invitation" />
+                    </div>
+                </div>
+
+                <!-- COLUMN 2: UPLOADS -->
+                <div class="upload-panel">
+                    <div class="upload-panel-title">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        Required Verification Documents
+                    </div>
+                    <div class="upload-panel-subtitle">
+                        All three are mandatory. They will be saved securely with your account.
+                    </div>
+
+                    <div class="upload-error" id="uploadError">
+                        Please attach all three documents.
+                    </div>
+
+                    <!-- Passport -->
+                    <div class="upload-item" id="passportItem">
+                        <div class="upload-preview">
+                            <i class="fas fa-user-circle" id="passportIcon"></i>
+                            <img id="passportPreview" alt="Passport" />
+                        </div>
+                        <div class="upload-info">
+                            <label class="upload-label" for="PassportPhoto">Passport Photo <span class="required-star">*</span></label>
+                            <span class="upload-file-name" id="passportFileName">No file selected</span>
+                        </div>
+                        <input asp-for="PassportPhoto" type="file" accept="image/*" class="upload-input" id="PassportPhoto" />
+                        <label class="upload-btn" for="PassportPhoto"><i class="fas fa-folder-open me-1"></i>Browse</label>
+                    </div>
+                    <span asp-validation-for="PassportPhoto" class="text-danger small d-block mb-2"></span>
+
+                    <!-- ID Front -->
+                    <div class="upload-item" id="idFrontItem">
+                        <div class="upload-preview">
+                            <i class="fas fa-id-card" id="idFrontIcon"></i>
+                            <img id="idFrontPreview" alt="ID Front" />
+                        </div>
+                        <div class="upload-info">
+                            <label class="upload-label" for="IdFront">ID (Front) <span class="required-star">*</span></label>
+                            <span class="upload-file-name" id="idFrontFileName">No file selected</span>
+                        </div>
+                        <input asp-for="IdFront" type="file" accept="image/*" class="upload-input" id="IdFront" />
+                        <label class="upload-btn" for="IdFront"><i class="fas fa-folder-open me-1"></i>Browse</label>
+                    </div>
+                    <span asp-validation-for="IdFront" class="text-danger small d-block mb-2"></span>
+
+                    <!-- ID Back -->
+                    <div class="upload-item" id="idBackItem">
+                        <div class="upload-preview">
+                            <i class="fas fa-id-card" id="idBackIcon"></i>
+                            <img id="idBackPreview" alt="ID Back" />
+                        </div>
+                        <div class="upload-info">
+                            <label class="upload-label" for="IdBack">ID (Back) <span class="required-star">*</span></label>
+                            <span class="upload-file-name" id="idBackFileName">No file selected</span>
+                        </div>
+                        <input asp-for="IdBack" type="file" accept="image/*" class="upload-input" id="IdBack" />
+                        <label class="upload-btn" for="IdBack"><i class="fas fa-folder-open me-1"></i>Browse</label>
+                    </div>
+                    <span asp-validation-for="IdBack" class="text-danger small d-block mb-2"></span>
+                </div>
+
+                <!-- COLUMN 3: FORM -->
+                <div class="form-section">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="validation-summary-errors">
+                            <ul class="mb-0">
+                                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <li>@error.ErrorMessage</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="UserName" class="form-label fw-semibold">Choose a Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fas fa-user text-muted"></i></span>
+                            <input asp-for="UserName" class="form-control" placeholder="Pick a unique username" required autocomplete="username" />
+                        </div>
+                        <span asp-validation-for="UserName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fas fa-lock text-muted"></i></span>
+                            <input asp-for="Password" id="passwordField" type="password" class="form-control" placeholder="Min 8 chars, letter + number + symbol" required minlength="8" autocomplete="new-password" onpaste="return false;" oncopy="return false;" oncut="return false;" />
+                            <button class="btn btn-light border-0" type="button" onclick="togglePassword()"><i class="far fa-eye" id="toggleIcon"></i></button>
+                        </div>
+                        <div class="password-strength mt-2" id="passwordStrength" data-score="0"></div>
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted" id="passwordStrengthText"></small>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold">Confirm Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="fas fa-lock text-muted"></i></span>
+                            <input asp-for="ConfirmPassword" id="confirmPasswordField" type="password" class="form-control" placeholder="Re-enter your password" required minlength="8" autocomplete="new-password" onpaste="return false;" oncopy="return false;" oncut="return false;" />
+                            <button class="btn btn-light border-0" type="button" onclick="toggleConfirmPassword()"><i class="far fa-eye" id="toggleConfirmIcon"></i></button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn-login" id="activateBtn">
+                        <span id="activateBtnContent"><i class="fas fa-check-circle me-2"></i>Activate My Account</span>
+                    </button>
+
+                    <div class="text-center mt-3">
+                        <a asp-action="Login" class="text-decoration-none"><i class="fas fa-arrow-left me-1"></i>Back to Login</a>
+                    </div>
+
+                    <div class="footer-note">
+                        <i class="fas fa-lock me-1"></i> Protected by blockchain encryption
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+    <script>
+        function togglePassword() {
+            var field = document.getElementById("passwordField");
+            var icon  = document.getElementById("toggleIcon");
+            if (field.type === "password") {
+                field.type = "text";
+                icon.classList.replace("fa-eye", "fa-eye-slash");
+            } else {
+                field.type = "password";
+                icon.classList.replace("fa-eye-slash", "fa-eye");
+            }
+        }
+
+        function toggleConfirmPassword() {
+            var field = document.getElementById("confirmPasswordField");
+            var icon  = document.getElementById("toggleConfirmIcon");
+            if (field.type === "password") {
+                field.type = "text";
+                icon.classList.replace("fa-eye", "fa-eye-slash");
+            } else {
+                field.type = "password";
+                icon.classList.replace("fa-eye-slash", "fa-eye");
+            }
+        }
+
+        function checkPasswordRules(pw) {
+            return {
+                length:  pw.length >= 8,
+                letter:  /[A-Za-z]/.test(pw),
+                number:  /\d/.test(pw),
+                special: /[^A-Za-z0-9]/.test(pw)
+            };
+        }
+
+        function updatePasswordStrengthUI(pw) {
+            var r = checkPasswordRules(pw);
+            var score = 0;
+            if (r.length)  score++;
+            if (r.letter)  score++;
+            if (r.number)  score++;
+            if (r.special) score++;
+
+            var $bar = $('#passwordStrength');
+            var $text = $('#passwordStrengthText');
+
+            if (!pw) {
+                $bar.attr('data-score', 0);
+                $text.text('');
+                return;
+            }
+            $bar.attr('data-score', score);
+
+            var label = '';
+            switch (score) {
+                case 1: label = 'Weak';   break;
+                case 2: label = 'Fair';   break;
+                case 3: label = 'Good';   break;
+                case 4: label = 'Strong'; break;
+            }
+            $text.text(label);
+        }
+
+        function wireUpload(inputId, itemId, fileNameId, iconId, previewId) {
+            var input    = document.getElementById(inputId);
+            var item     = document.getElementById(itemId);
+            var fileName = document.getElementById(fileNameId);
+            var icon     = document.getElementById(iconId);
+            var preview  = document.getElementById(previewId);
+
+            if (!input) return;
+
+            input.addEventListener('change', function () {
+                var file = this.files && this.files[0];
+                if (file) {
+                    item.classList.add('has-file');
+                    item.classList.remove('is-missing');
+                    fileName.textContent = file.name;
+
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        preview.src = e.target.result;
+                        preview.style.display = 'block';
+                        if (icon) icon.style.display = 'none';
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    item.classList.remove('has-file');
+                    fileName.textContent = 'No file selected';
+                    preview.style.display = 'none';
+                    if (icon) icon.style.display = 'block';
+                }
+            });
+        }
+
+        function allUploadsPresent() {
+            var p = document.getElementById('PassportPhoto');
+            var f = document.getElementById('IdFront');
+            var b = document.getElementById('IdBack');
+            return !!(p && p.files && p.files.length > 0
+                   && f && f.files && f.files.length > 0
+                   && b && b.files && b.files.length > 0);
+        }
+
+        function markMissingUploads() {
+            var p = document.getElementById('PassportPhoto');
+            var f = document.getElementById('IdFront');
+            var b = document.getElementById('IdBack');
+
+            [['passportItem', p], ['idFrontItem', f], ['idBackItem', b]].forEach(function (pair) {
+                var el = document.getElementById(pair[0]);
+                var input = pair[1];
+                if (!input || !input.files || input.files.length === 0) {
+                    el.classList.add('is-missing');
+                } else {
+                    el.classList.remove('is-missing');
+                }
+            });
+
+            var err = document.getElementById('uploadError');
+            if (!allUploadsPresent()) err.classList.add('show');
+            else err.classList.remove('show');
+        }
+
+        $(document).ready(function () {
+            wireUpload('PassportPhoto', 'passportItem', 'passportFileName', 'passportIcon', 'passportPreview');
+            wireUpload('IdFront',       'idFrontItem',   'idFrontFileName',   'idFrontIcon',   'idFrontPreview');
+            wireUpload('IdBack',        'idBackItem',    'idBackFileName',    'idBackIcon',    'idBackPreview');
+
+            $('input').on('input', function () { $(this).removeClass('is-invalid'); });
+
+            $('#passwordField').on('input', function () {
+                updatePasswordStrengthUI($(this).val());
+            });
+
+            $('#confirmPasswordField').on('input', function () {
+                var pw = $('#passwordField').val();
+                var confirm = $(this).val();
+                if (confirm.length === 0) return;
+                if (pw === confirm) $(this).removeClass('is-invalid');
+                else $(this).addClass('is-invalid');
+            });
+
+            $('#acceptInviteForm').on('submit', function (e) {
+                var pw = $('#passwordField').val();
+                var confirm = $('#confirmPasswordField').val();
+                var r = checkPasswordRules(pw);
+                var ok = true;
+
+                if (!(r.length && r.letter && r.number && r.special)) {
+                    ok = false;
+                    $('#passwordField').addClass('is-invalid');
+                    $('#passwordField').closest('.mb-3').find('span[data-valmsg-for="Password"]').text('Password must contain at least 8 characters, 1 letter, 1 number, and 1 special character.');
+                }
+
+                if (pw !== confirm) {
+                    ok = false;
+                    $('#confirmPasswordField').addClass('is-invalid');
+                    $('#confirmPasswordField').closest('.mb-3').find('span[data-valmsg-for="ConfirmPassword"]').text('Passwords do not match.');
+                }
+
+                if (!allUploadsPresent()) {
+                    ok = false;
+                    markMissingUploads();
+                }
+
+                if (ok && $(this).valid && !$(this).valid()) ok = false;
+
+                if (!ok) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                var $btn = $('#activateBtn');
+                $btn.prop('disabled', true);
+                $('#activateBtnContent').html('<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Activating...');
+                return true;
+            });
+
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    $('#activateBtn').prop('disabled', false);
+                    $('#activateBtnContent').html('<i class="fas fa-check-circle me-2"></i>Activate My Account');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

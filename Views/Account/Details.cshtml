@@ -1,0 +1,359 @@
+﻿@model SACCOBlockChainSystem.Models.ViewModels.UserDetailsVm
+
+@{
+    ViewData["Title"] = "User Details";
+    Layout = "_Layout";
+
+    var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    var currentUserGroup = User.FindFirst("UserGroup")?.Value;
+
+    bool canEditUser = currentUserRole == "System Administrator";
+}
+
+<style>
+    /* Styling for the document cards */
+    .doc-card {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        text-align: center;
+        background: #f8f9fa;
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+
+        .doc-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+    .doc-img {
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .doc-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 8px;
+        color: #495057;
+        margin: 0;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user me-2"></i>User Details
+                    </h4>
+                </div>
+                <div class="card-body">
+
+                    <!-- ROW 1 : Basic Info | Role & Company | Location -->
+                    <div class="row">
+                        <!-- Column 1: Basic Information -->
+                        <div class="col-md-4 mb-3">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-user-circle me-2"></i>Basic Information
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Username:</div>
+                                <div class="col-md-7">@Model.UserName</div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Email:</div>
+                                <div class="col-md-7 text-break">@Model.Email</div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Phone:</div>
+                                <div class="col-md-7">@Model.Phone</div>
+                            </div>
+                        </div>
+
+                        <!-- Column 2: Role & Company Information -->
+                        <div class="col-md-4 mb-3">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-building me-2"></i>Role & Sacco Information
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">User Group/Role:</div>
+                                <div class="col-md-7">
+                                    <span class="badge bg-primary">@Model.UserGroup</span>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Sacco:</div>
+                                <div class="col-md-7">@Model.CompanyName (@Model.CompanyCode)</div>
+                            </div>
+                        </div>
+
+                        <!-- Column 3: Location Information -->
+                        <div class="col-md-4 mb-3">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-map-marker-alt me-2"></i>Location Information
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Sub-County:</div>
+                                <div class="col-md-7">@(string.IsNullOrEmpty(Model.SubCounty) ? "N/A" : Model.SubCounty)</div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Ward:</div>
+                                <div class="col-md-7">@(string.IsNullOrEmpty(Model.Ward) ? "N/A" : Model.Ward)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ROW 2 : Account Status | Password Information -->
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-chart-line me-2"></i>Account Status
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Status:</div>
+                                <div class="col-md-7">
+                                    @if (Model.Status == "Active" && !Model.IsLocked)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else if (Model.IsLocked)
+                                    {
+                                        <span class="badge bg-danger">Locked</span>
+                                    }
+                                    else if (Model.Status == "Pending")
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@Model.Status</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">User Status:</div>
+                                <div class="col-md-7">
+                                    <span class="badge bg-info">@Model.Userstatus</span>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Approval Status:</div>
+                                <div class="col-md-7">
+                                    @if (Model.ApprovalStatus == "Approved")
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    else if (Model.ApprovalStatus == "Pending")
+                                    {
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">@Model.ApprovalStatus</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Lock Status:</div>
+                                <div class="col-md-7">
+                                    @if (Model.IsLocked)
+                                    {
+                                        <span class="badge bg-danger">Locked</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Unlocked</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Failed Attempts:</div>
+                                <div class="col-md-7">@Model.FailedAttempts</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-lock me-2"></i>Password Information
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Password Status:</div>
+                                <div class="col-md-7">
+                                    <span class="badge @(Model.PasswordStatus == "Active" ? "bg-success" : "bg-warning")">
+                                        @Model.PasswordStatus
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-5 fw-bold">Password Expiry:</div>
+                                <div class="col-md-7">@(Model.PassExpire == "Yes" ? "Expired" : "Not Expired")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- ============================================================
+                         ROW 4 : Verification Documents (NEW)
+                         ============================================================ -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="form-section-title mb-3">
+                                <i class="fas fa-file-image me-2"></i>Verification Documents
+                            </div>
+
+                            <div class="row">
+                                <!-- Passport Photo -->
+                                <div class="col-md-4 mb-3">
+                                    @if (!string.IsNullOrEmpty(Model.PassportPhotoPath))
+                                    {
+                                        <div class="doc-card" onclick="showImage('@Model.PassportPhotoPath', 'Passport Photo')">
+                                            <img src="@Model.PassportPhotoPath" alt="Passport Photo" class="doc-img" />
+                                            <p class="doc-title"><i class="fas fa-search-plus me-1"></i> Passport Photo</p>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="doc-card border-secondary" style="cursor:default; opacity: 0.6;">
+                                            <div class="doc-img d-flex align-items-center justify-content-center bg-light">
+                                                <span class="text-muted"><i class="fas fa-times-circle fa-2x mb-2"></i><br />Not Uploaded</span>
+                                            </div>
+                                            <p class="doc-title">Passport Photo</p>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- ID Front -->
+                                <div class="col-md-4 mb-3">
+                                    @if (!string.IsNullOrEmpty(Model.IdFrontPath))
+                                    {
+                                        <div class="doc-card" onclick="showImage('@Model.IdFrontPath', 'ID Front')">
+                                            <img src="@Model.IdFrontPath" alt="ID Front" class="doc-img" />
+                                            <p class="doc-title"><i class="fas fa-search-plus me-1"></i> ID Front</p>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="doc-card border-secondary" style="cursor:default; opacity: 0.6;">
+                                            <div class="doc-img d-flex align-items-center justify-content-center bg-light">
+                                                <span class="text-muted"><i class="fas fa-times-circle fa-2x mb-2"></i><br />Not Uploaded</span>
+                                            </div>
+                                            <p class="doc-title">ID Front</p>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- ID Back -->
+                                <div class="col-md-4 mb-3">
+                                    @if (!string.IsNullOrEmpty(Model.IdBackPath))
+                                    {
+                                        <div class="doc-card" onclick="showImage('@Model.IdBackPath', 'ID Back')">
+                                            <img src="@Model.IdBackPath" alt="ID Back" class="doc-img" />
+                                            <p class="doc-title"><i class="fas fa-search-plus me-1"></i> ID Back</p>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="doc-card border-secondary" style="cursor:default; opacity: 0.6;">
+                                            <div class="doc-img d-flex align-items-center justify-content-center bg-light">
+                                                <span class="text-muted"><i class="fas fa-times-circle fa-2x mb-2"></i><br />Not Uploaded</span>
+                                            </div>
+                                            <p class="doc-title">ID Back</p>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Back to List
+                        </a>
+                        <div>
+                            @if (canEditUser)
+                            {
+                                <a asp-action="Edit" asp-route-id="@Model.UserId" class="btn btn-warning">
+                                    <i class="fas fa-edit me-1"></i>Edit User
+                                </a>
+
+                                @if (Model.IsLocked)
+                                {
+                                    <button type="button" class="btn btn-success ms-2" onclick="unlockUser(@Model.UserId)">
+                                        <i class="fas fa-unlock me-1"></i>Unlock User
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-danger ms-2" onclick="lockUser(@Model.UserId)">
+                                        <i class="fas fa-lock me-1"></i>Lock User
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Image Viewer Modal -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="imageModalTitle">Document</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center bg-light" style="padding: 0;">
+                <img id="modalImage" src="" alt="Document" style="width: 100%; height: auto; max-height: 80vh; object-fit: contain;" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Functions for Lock/Unlock
+        function lockUser(userId) {
+            if (confirm('Are you sure you want to lock this user?')) {
+                $.post('/Account/LockUser', { userId: userId }, function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert(response.message || 'Error locking user');
+                    }
+                });
+            }
+        }
+
+        function unlockUser(userId) {
+            if (confirm('Are you sure you want to unlock this user?')) {
+                $.post('/Account/UnlockUser', { userId: userId }, function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert(response.message || 'Error unlocking user');
+                    }
+                });
+            }
+        }
+
+        // Function to open the image in a modal
+        function showImage(src, title) {
+            $('#imageModalTitle').text(title);
+            $('#modalImage').attr('src', src);
+            var modal = new bootstrap.Modal(document.getElementById('imageModal'));
+            modal.show();
+        }
+    </script>
+}

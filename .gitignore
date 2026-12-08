@@ -1,0 +1,24 @@
+# Build folders
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# NuGet
+packages/
+
+# Logs
+*.log
+
+# Sensitive configuration
+appsettings.Development.json
+
+# Publish output
+publish/
+
+# Operating system
+.DS_Store
+Thumbs.db

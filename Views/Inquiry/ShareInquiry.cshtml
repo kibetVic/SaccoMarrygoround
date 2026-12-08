@@ -1,0 +1,886 @@
+﻿@model SACCOBlockChainSystem.Models.DTOs.ShareInquiryResponseDTO
+
+@{
+    ViewData["Title"] = "Share Inquiry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var hasResults = Model != null && Model.MemberNo != null;
+}
+
+<!-- Error / Success Messages -->
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Search Form Card -->
+<div class="card">
+    <div class="card-header bg-primary text-white">
+        <h3 class="card-title mb-0">
+            <i class="bi bi-pie-chart-fill"></i> Share Balance Inquiry
+        </h3>
+    </div>
+    <div class="card-body">
+        <!-- Member Search Section -->
+        <div class="row mb-3">
+            <div class="col-md-8">
+                <label class="fw-bold">Search Member</label>
+                <div class="input-group">
+                    <input type="text" id="searchInput" class="form-control form-control-lg"
+                           placeholder="Search by Member Number, Name, ID Number, or Phone Number..."
+                           autocomplete="off" />
+                    <button type="button" class="btn btn-primary" onclick="searchMembers()">
+                        <i class="bi bi-search"></i> Search
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="clearSearch()">
+                        <i class="bi bi-x-lg"></i> Clear
+                    </button>
+                </div>
+                <small class="text-muted">Enter at least 3 characters to search (auto-searches as you type)</small>
+            </div>
+        </div>
+
+        <!-- Search Results -->
+        <div id="searchResults" style="display: none;" class="mb-3">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Select</th>
+                            <th>Member No</th>
+                            <th>Full Name</th>
+                            <th>ID Number</th>
+                            <th>Phone Number</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="searchResultsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Loading Indicator for search -->
+        <div id="searchLoading" style="display: none;" class="text-center p-3">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p>Searching for members...</p>
+        </div>
+
+        <!-- Selected Member Display -->
+        <div id="selectedMemberCard" style="display: @(hasResults ? "block" : "none");" class="mb-3">
+            <div class="alert alert-success mb-0">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="bi bi-check-circle-fill"></i>
+                        <strong>Selected Member:</strong>
+                        <span id="selectedMemberName">@(hasResults? Model.MemberName: "")</span>
+                        <br />
+                        <small>
+                            <span id="selectedMemberNoDisplay">@(hasResults? Model.MemberNo: "")</span> |
+                            ID: <span id="selectedMemberIdNo">@(hasResults? Model.MemberIdNo: "N/A")</span> |
+                            Phone: <span id="selectedMemberPhone">@(hasResults? Model.MemberPhone: "N/A")</span>
+                        </small>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-primary me-1" onclick="inquireShares()">
+                            <i class="bi bi-arrow-clockwise"></i> Refresh
+                        </button>
+                        <button type="button" class="btn btn-sm btn-success me-1" onclick="exportShareInquiryPdf()">
+                            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearSelectedMember()">
+                            <i class="bi bi-arrow-left"></i> Change
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" id="selectedMemberNo" name="memberNo" value="@(hasResults? Model.MemberNo: "")" />
+    </div>
+</div>
+
+<!-- Results Section -->
+<div id="shareResultsContainer" class="mt-3">
+    <div id="shareResults" style="display: @(hasResults ? "block" : "none");">
+        @if (hasResults)
+        {
+            @await Html.PartialAsync("_ShareInquiryResults", Model)
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let selectedMemberData = null;
+        let isMemberSelected = @(hasResults ? "true" : "false");
+        let isLoading = false;
+        let searchTimeout = null;
+
+        $(document).ready(function () {
+
+            // ============================================================
+            // AUTO-SEARCH (debounced) — fires 500ms after user stops typing
+            // ============================================================
+            $('#searchInput').on('input', function () {
+                const term = $(this).val().trim();
+                clearTimeout(searchTimeout);
+
+                if (term.length === 0) {
+                    $('#searchResults').hide();
+                    $('#searchResultsBody').empty();
+                    return;
+                }
+
+                if (term.length < 3) {
+                    // not enough chars — wait, but do not call API
+                    return;
+                }
+
+                searchTimeout = setTimeout(function () {
+                    searchMembers();
+                }, 500);
+            });
+
+            // Enter key triggers immediate search
+            $('#searchInput').on('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    clearTimeout(searchTimeout);
+                    searchMembers();
+                }
+            });
+
+            // ============================================================
+            // If member is already loaded server-side, init DataTables
+            // ============================================================
+            @if (hasResults)
+            {
+                    <text>
+                    initDataTables();
+                    </text>
+            }
+            else
+            {
+                    <text>
+                    // Otherwise, if ?memberNo= is in URL, auto-select
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const memberNoParam = urlParams.get('memberNo');
+                    if (memberNoParam) {
+                        $('#selectedMemberNo').val(memberNoParam);
+                        selectMember(memberNoParam);
+                    }
+                    </text>
+            }
+        });
+
+        // ============================================================
+        // MEMBER SEARCH
+        // ============================================================
+        async function searchMembers() {
+            const searchTerm = $('#searchInput').val().trim();
+            if (searchTerm.length < 3) {
+                return; // silent — do not spam alerts on every keystroke
+            }
+
+            $('#searchLoading').show();
+            $('#searchResults').hide();
+            $('#searchResultsBody').empty();
+
+            try {
+                const response = await fetch(`/api/Member/search?searchTerm=${encodeURIComponent(searchTerm)}`);
+
+                if (!response.ok) {
+                    $('#searchResultsBody').html(
+                        `<tr><td colspan="7" class="text-center text-danger">Error searching members</td></tr>`);
+                    $('#searchResults').show();
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.success && data.data && data.data.length > 0) {
+                    displaySearchResults(data.data);
+                } else {
+                    $('#searchResultsBody').html(
+                        `<tr><td colspan="7" class="text-center text-warning">No members found matching your search</td></tr>`);
+                    $('#searchResults').show();
+                }
+            } catch (err) {
+                console.error('Search error:', err);
+                $('#searchResultsBody').html(
+                    `<tr><td colspan="7" class="text-center text-danger">Error searching members: ${escapeHtml(err.message)}</td></tr>`);
+                $('#searchResults').show();
+            } finally {
+                $('#searchLoading').hide();
+            }
+        }
+
+        function displaySearchResults(members) {
+            const tbody = $('#searchResultsBody');
+            tbody.empty();
+
+            members.forEach(member => {
+                const statusBadge = member.status == 1
+                    ? '<span class="badge bg-success">Active</span>'
+                    : '<span class="badge bg-danger">Inactive</span>';
+
+                const fullName = `${member.surname || ''} ${member.otherNames || ''}`.trim();
+                const phone = member.phoneNo || member.mobileNo || 'N/A';
+
+                const row = `
+                    <tr>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-success"
+                                    onclick="selectMember('${escapeHtml(member.memberNo)}')">
+                                <i class="bi bi-check-lg"></i> Select
+                            </button>
+                        </td>
+                        <td><strong>${escapeHtml(member.memberNo)}</strong></td>
+                        <td>${escapeHtml(fullName || member.memberNo)}</td>
+                        <td>${escapeHtml(member.idno || 'N/A')}</td>
+                        <td>${escapeHtml(phone)}</td>
+                        <td>${escapeHtml(member.email || 'N/A')}</td>
+                        <td>${statusBadge}</td>
+                    </tr>`;
+                tbody.append(row);
+            });
+
+            $('#searchResults').show();
+        }
+
+        // ============================================================
+        // SELECT MEMBER → AUTO-LOAD SHARE DATA
+        // ============================================================
+        async function selectMember(memberNo) {
+            if (isLoading) return;
+            isLoading = true;
+
+            try {
+                const response = await fetch(`/api/Member/${encodeURIComponent(memberNo)}`);
+
+                if (!response.ok) {
+                    Swal.fire('Error', `Failed to fetch member details (${response.status})`, 'error');
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.success && data.data) {
+                    selectedMemberData = data.data;
+                    isMemberSelected = true;
+
+                    $('#selectedMemberNo').val(memberNo);
+
+                    const fullName = `${selectedMemberData.surname || ''} ${selectedMemberData.otherNames || ''}`.trim();
+                    $('#selectedMemberName').html(`<strong>${escapeHtml(fullName || memberNo)}</strong>`);
+                    $('#selectedMemberNoDisplay').html(escapeHtml(memberNo));
+                    $('#selectedMemberIdNo').html(escapeHtml(selectedMemberData.idno || 'N/A'));
+                    $('#selectedMemberPhone').html(escapeHtml(selectedMemberData.phoneNo || selectedMemberData.mobileNo || 'N/A'));
+
+                    $('#selectedMemberCard').show();
+                    $('#searchResults').hide();
+                    $('#searchInput').val('');
+
+                    // ✅ AUTO-LOAD share data immediately after selecting member
+                    await loadShareDataAjax(memberNo);
+
+                } else {
+                    Swal.fire('Error', data.message || 'Failed to load member details', 'error');
+                }
+            } catch (err) {
+                console.error('selectMember error:', err);
+                Swal.fire('Error', 'Error selecting member: ' + err.message, 'error');
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // ============================================================
+        // LOAD SHARE DATA (AJAX)
+        // ============================================================
+        async function loadShareDataAjax(memberNo) {
+            if (!memberNo) {
+                Swal.fire('Error', 'Please select a member first', 'error');
+                return;
+            }
+
+            $('#shareResults').html(`
+                <div class="text-center p-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading share information...</p>
+                </div>`).show();
+
+            try {
+                const response = await fetch(`/api/Inquiry/share/${encodeURIComponent(memberNo)}`);
+
+                if (!response.ok) {
+                    $('#shareResults').html(`
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            Failed to load share information: ${response.status}
+                        </div>`);
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.success && data.data) {
+                    displayShareResults(data.data);
+                } else {
+                    $('#shareResults').html(`
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            ${escapeHtml(data.message || 'No share information found for this member')}
+                        </div>`);
+                }
+            } catch (err) {
+                console.error('loadShareDataAjax error:', err);
+                $('#shareResults').html(`
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Error loading share information: ${escapeHtml(err.message)}
+                    </div>`);
+            }
+        }
+
+        // ============================================================
+        // RENDER RESULTS
+        // ============================================================
+        function displayShareResults(data) {
+            const html = buildShareResultsHtml(data);
+            $('#shareResults').html(html).show();
+            initDataTables();
+        }
+
+        function initDataTables() {
+            try {
+                if ($.fn.DataTable) {
+                    if ($.fn.DataTable.isDataTable('#allTransactionsTable')) {
+                        $('#allTransactionsTable').DataTable().destroy();
+                    }
+                    $('#allTransactionsTable').DataTable({
+                        order: [[0, 'desc']],
+                        pageLength: 25,
+                        responsive: true,
+                        language: { search: 'Search Transactions:' }
+                    });
+
+                    if ($.fn.DataTable.isDataTable('#summaryTable')) {
+                        $('#summaryTable').DataTable().destroy();
+                    }
+                    $('#summaryTable').DataTable({
+                        pageLength: 10,
+                        responsive: true,
+                        ordering: true
+                    });
+                }
+            } catch (e) {
+                console.log('DataTable init error:', e);
+            }
+        }
+
+        // ============================================================
+        // BUILD HTML
+        // ============================================================
+        function buildShareResultsHtml(data) {
+            let html = `
+                <!-- Member Info Card -->
+                <div class="card mt-3">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="card-title mb-0">
+                            <i class="bi bi-person-badge"></i> Member Information
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="info-box bg-light">
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Member Number</span>
+                                        <span class="info-box-number">${escapeHtml(data.memberNo || 'N/A')}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box bg-light">
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Member Name</span>
+                                        <span class="info-box-number">${escapeHtml(data.memberName || 'N/A')}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box bg-light">
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Inquiry Date</span>
+                                        <span class="info-box-number">${new Date().toLocaleString()}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="info-box bg-light">
+                                    <div class="info-box-content">
+                                        <span class="info-box-text">Inquired By</span>
+                                        <span class="info-box-number">${escapeHtml(data.inquiredBy || 'SYSTEM')}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="row mt-3">
+                    <div class="col-md-3">
+                        <div class="small-box bg-info">
+                            <div class="inner">
+                                <h3>${formatCurrency(data.totalShareBalance || 0)}</h3>
+                                <p>Total Share Balance</p>
+                            </div>
+                            <div class="icon"><i class="bi bi-pie-chart-fill"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="small-box bg-success">
+                            <div class="inner">
+                                <h3>${formatCurrency(data.totalShareCapital || 0)}</h3>
+                                <p>Share Capital</p>
+                            </div>
+                            <div class="icon"><i class="bi bi-building"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="small-box bg-warning">
+                            <div class="inner">
+                                <h3>${formatCurrency(data.totalDeposits || 0)}</h3>
+                                <p>Deposits</p>
+                            </div>
+                            <div class="icon"><i class="bi bi-cash-stack"></i></div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="small-box bg-danger">
+                            <div class="inner">
+                                <h3>${formatCurrency(data.lockedForGuarantees || 0)}</h3>
+                                <p>Locked for Guarantees</p>
+                            </div>
+                            <div class="icon"><i class="bi bi-lock-fill"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="info-box bg-secondary">
+                            <div class="info-box-content">
+                                <span class="info-box-text">Available Shares</span>
+                                <span class="info-box-number">${formatCurrency(data.availableShares || 0)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="info-box bg-info">
+                            <div class="info-box-content">
+                                <span class="info-box-text">Total Share Types</span>
+                                <span class="info-box-number">${data.shareTypeSummaries ? data.shareTypeSummaries.length : 0}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-center justify-content-end">
+                        <button type="button" class="btn btn-success" onclick="exportShareInquiryPdf()">
+                            <i class="bi bi-file-earmark-pdf"></i> Export All to PDF
+                        </button>
+                    </div>
+                </div>`;
+
+            if (data.shareTypeSummaries && data.shareTypeSummaries.length > 0) {
+
+                // ============================================================
+                // Share Summary by Type
+                // ============================================================
+                html += `
+                    <div class="card mt-3">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-table"></i> Share Summary by Type
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover" id="summaryTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Share Code</th>
+                                            <th>Share Type</th>
+                                            <th>Category</th>
+                                            <th class="text-end">Amount</th>
+                                            <th class="text-end">Share Capital</th>
+                                            <th class="text-end">Deposits</th>
+                                            <th class="text-end">Reg Fees</th>
+                                            <th class="text-end">Donations</th>
+                                            <th class="text-end">Loan Alloc</th>
+                                            <th class="text-center">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>`;
+
+                data.shareTypeSummaries.forEach(shareType => {
+                    const categoryLabel = (shareType.category || 'UNKNOWN').replace(/_/g, ' ');
+
+                    html += `
+                        <tr>
+                            <td>${escapeHtml(shareType.sharesCode || '')}</td>
+                            <td>${escapeHtml(shareType.sharesType || '')}</td>
+                            <td><span class="badge bg-secondary">${escapeHtml(categoryLabel)}</span></td>
+                            <td class="text-end fw-bold">${formatCurrency(shareType.totalAmount || shareType.totalShares || 0)}</td>
+                            <td class="text-end">${formatCurrency(shareType.shareCapital || 0)}</td>
+                            <td class="text-end">${formatCurrency(shareType.deposits || 0)}</td>
+                            <td class="text-end">${formatCurrency(shareType.regFees || 0)}</td>
+                            <td class="text-end">${formatCurrency(shareType.donations || 0)}</td>
+                            <td class="text-end">${formatCurrency(shareType.loanAllocations || 0)}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-info"
+                                        onclick="toggleTransactions('${escapeHtml(shareType.sharesCode)}')">
+                                    <i class="bi bi-list-ul"></i> View Transactions
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+
+                html += `
+                                    </tbody>
+                                    <tfoot class="table-dark">
+                                        <tr>
+                                            <th colspan="3" class="text-end">Total:</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.totalAmount || 0), 0))}</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.shareCapital || 0), 0))}</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.deposits || 0), 0))}</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.regFees || 0), 0))}</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.donations || 0), 0))}</th>
+                                            <th class="text-end">${formatCurrency(data.shareTypeSummaries.reduce((s, x) => s + (x.loanAllocations || 0), 0))}</th>
+                                            <th></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>`;
+
+                // ============================================================
+                // Per-share-type transaction tables
+                // Columns: Transaction Date | Transaction No | Remarks | Amount
+                // ============================================================
+                data.shareTypeSummaries.forEach(shareType => {
+                    html += `
+                        <div id="transactions-${escapeHtml(shareType.sharesCode)}" class="card mt-2" style="display:none;">
+                            <div class="card-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-list-ul"></i>
+                                        ${escapeHtml(shareType.sharesType)} Transactions
+                                        (${escapeHtml(shareType.sharesCode)})
+                                    </h5>
+                                    <button type="button" class="btn btn-sm btn-danger"
+                                            onclick="hideTransactions('${escapeHtml(shareType.sharesCode)}')">
+                                        <i class="bi bi-x-lg"></i> Close
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">`;
+
+                    if (shareType.transactions && shareType.transactions.length > 0) {
+                        html += `
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Transaction Date</th>
+                                                <th>Transaction No</th>
+                                                <th>Remarks</th>
+                                                <th class="text-end">Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+
+                        shareType.transactions
+                            .slice()
+                            .sort((a, b) => new Date(b.transactionDate) - new Date(a.transactionDate))
+                            .forEach(trans => {
+                                html += `
+                                    <tr>
+                                        <td>${new Date(trans.transactionDate).toLocaleDateString()}</td>
+                                        <td><code>${escapeHtml(trans.transactionNo || '-')}</code></td>
+                                        <td>${escapeHtml(trans.remarks || trans.transactionType || '-')}</td>
+                                        <td class="text-end">${formatCurrency(trans.amount || 0)}</td>
+                                    </tr>`;
+                            });
+
+                        html += `
+                                        </tbody>
+                                        <tfoot class="bg-light">
+                                            <tr>
+                                                <th colspan="3" class="text-end">Total:</th>
+                                                <th class="text-end">${formatCurrency(shareType.transactions.reduce((s, t) => s + (t.amount || 0), 0))}</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>`;
+                    } else {
+                        html += `
+                                <div class="alert alert-info mb-0">
+                                    <i class="bi bi-info-circle"></i> No transactions found for this share type.
+                                </div>`;
+                    }
+
+                    html += `
+                            </div>
+                        </div>`;
+                });
+
+                // ============================================================
+                // Combined table (all share types)
+                // ============================================================
+                const allTransactions = [];
+                data.shareTypeSummaries.forEach(s => {
+                    if (s.transactions) {
+                        s.transactions.forEach(t => {
+                            allTransactions.push({ sharesType: s.sharesType, sharesCode: s.sharesCode, transaction: t });
+                        });
+                    }
+                });
+                allTransactions.sort((a, b) =>
+                    new Date(b.transaction.transactionDate) - new Date(a.transaction.transactionDate));
+
+                if (allTransactions.length > 0) {
+                    html += `
+                        <div class="card mt-3">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="card-title mb-0">
+                                    <i class="bi bi-receipt"></i> All Share Transactions (Combined)
+                                </h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover table-striped" id="allTransactionsTable">
+                                        <thead>
+                                            <tr>
+                                                <th>Transaction Date</th>
+                                                <th>Share Type</th>
+                                                <th>Transaction No</th>
+                                                <th>Remarks</th>
+                                                <th class="text-end">Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+
+                    allTransactions.forEach(item => {
+                        html += `
+                            <tr>
+                                <td>${new Date(item.transaction.transactionDate).toLocaleDateString()}</td>
+                                <td>${escapeHtml(item.sharesType)}</td>
+                                <td><code>${escapeHtml(item.transaction.transactionNo || '-')}</code></td>
+                                <td>${escapeHtml(item.transaction.remarks || item.transaction.transactionType || '-')}</td>
+                                <td class="text-end">${formatCurrency(item.transaction.amount || 0)}</td>
+                            </tr>`;
+                    });
+
+                    html += `
+                                        </tbody>
+                                        <tfoot class="table-dark">
+                                            <tr>
+                                                <th colspan="4" class="text-end">Grand Total:</th>
+                                                <th class="text-end">${formatCurrency(allTransactions.reduce((s, x) => s + (x.transaction.amount || 0), 0))}</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+            } else {
+                html += `
+                    <div class="alert alert-info mt-3">
+                        <i class="bi bi-info-circle"></i> No share types found for this member.
+                    </div>`;
+            }
+
+            html += `</div>`;
+            return html;
+        }
+
+        // ============================================================
+        // ACTIONS
+        // ============================================================
+        async function inquireShares() {
+            const memberNo = $('#selectedMemberNo').val();
+            if (!memberNo) {
+                Swal.fire('Error', 'Please select a member first', 'error');
+                return;
+            }
+            await loadShareDataAjax(memberNo);
+        }
+
+        function clearSelectedMember() {
+            selectedMemberData = null;
+            isMemberSelected = false;
+
+            $('#selectedMemberNo').val('');
+            $('#selectedMemberCard').hide();
+            $('#shareResults').hide().html('');
+        }
+
+        function clearSearch() {
+            $('#searchInput').val('');
+            $('#searchResults').hide();
+            $('#searchResultsBody').empty();
+            clearSelectedMember();
+        }
+
+        function toggleTransactions(shareCode) {
+            const div = document.getElementById('transactions-' + shareCode);
+            if (!div) return;
+
+            if (div.style.display === 'none' || div.style.display === '') {
+                // hide all other transaction panels first
+                $('[id^="transactions-"]').each(function () {
+                    if (this.id !== 'transactions-' + shareCode) {
+                        this.style.display = 'none';
+                    }
+                });
+                div.style.display = 'block';
+                div.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+                div.style.display = 'none';
+            }
+        }
+
+        function hideTransactions(shareCode) {
+            const div = document.getElementById('transactions-' + shareCode);
+            if (div) div.style.display = 'none';
+        }
+
+        function formatCurrency(amount) {
+            if (!amount || isNaN(amount)) return 'Ksh 0.00';
+            return new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES' }).format(amount);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+        function exportShareInquiryPdf() {
+            const memberNo = $('#selectedMemberNo').val();
+            if (!memberNo) {
+                Swal.fire('Warning', 'Please select a member first', 'warning');
+                return;
+            }
+
+            // Open the PDF in a new tab (GET request)
+            window.open(
+                `/Inquiry/ExportShareInquiryPdf?memberNo=${encodeURIComponent(memberNo)}`,
+                '_blank'
+            );
+        }
+    </script>
+}
+
+<style>
+    .small-box {
+        border-radius: 0.25rem;
+        box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2);
+        display: block;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+        .small-box .inner {
+            padding: 10px;
+        }
+
+        .small-box h3 {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+            white-space: nowrap;
+            padding: 0;
+        }
+
+        .small-box .icon {
+            color: rgba(0,0,0,0.15);
+            position: absolute;
+            right: 10px;
+            top: 5px;
+            z-index: 0;
+            font-size: 5rem;
+        }
+
+    .info-box {
+        display: flex;
+        min-height: 90px;
+        background: #fff;
+        width: 100%;
+        box-shadow: 0 0 1px rgba(0,0,0,.125), 0 1px 3px rgba(0,0,0,.2);
+        border-radius: 0.25rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-box-content {
+        padding: 1rem;
+        flex: 1;
+    }
+
+    .info-box-text {
+        display: block;
+        font-size: 0.875rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-transform: uppercase;
+        font-weight: 600;
+    }
+
+    .info-box-number {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    .bg-info { background-color: #17a2b8 !important; color: white; }
+    .bg-success { background-color: #28a745 !important; color: white; }
+    .bg-warning { background-color: #ffc107 !important; color: #1f2d3d; }
+    .bg-danger { background-color: #dc3545 !important; color: white; }
+    .bg-secondary { background-color: #6c757d !important; color: white; }
+    .bg-light { background-color: #f8f9fa !important; color: #1f2d3d; }
+    .bg-primary { background-color: #007bff !important; color: white; }
+    .bg-dark { background-color: #343a40 !important; color: white; }
+
+    .btn-tool {
+        background: transparent;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        font-size: 1.25rem;
+        line-height: 1;
+        border-radius: 0.25rem;
+        opacity: 0.8;
+    }
+
+        .btn-tool:hover { opacity: 1; }
+</style>

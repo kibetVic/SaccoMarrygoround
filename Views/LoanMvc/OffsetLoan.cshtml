@@ -1,0 +1,1029 @@
+﻿@model SACCOBlockChainSystem.Models.DTOs.LoanOffsetDTO
+@{
+    ViewData["Title"] = "Offset Loan with Shares";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var companyCode = ViewBag.CompanyCode as string ?? "DEFAULT";
+}
+
+<style>
+    .share-card { cursor: pointer; transition: all 0.2s; }
+    .share-card:hover { transform: translateY(-2px); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .share-card.selected { border: 2px solid #0d6efd; background-color: #f0f8ff; }
+    .share-card.disabled { opacity: 0.55; cursor: not-allowed; }
+    .share-card.disabled:hover { transform: none; box-shadow: none; }
+    .search-results-table tbody tr { cursor: pointer; transition: background-color 0.2s ease; }
+    .search-results-table tbody tr:hover { background-color: rgba(13, 110, 253, 0.05); }
+    .selected-member-card { border-left: 4px solid #28a745; }
+    .btn-select-member { min-width: 80px; }
+    .loan-row-selected { background-color: rgba(13, 110, 253, 0.1) !important; }
+</style>
+
+<div class="row mb-3">
+    <div class="col-12">
+        <a asp-action="AllLoans" class="btn btn-outline-secondary me-2">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <h2 class="d-inline-block"><i class="bi bi-piggy-bank me-2"></i>Offset Loan with Shares</h2>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-primary text-white">Use Shares to Repay Loan</div>
+    <div class="card-body">
+        <form asp-action="OffsetLoan" method="post" id="offsetForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="CompanyCode" />
+            <input type="hidden" asp-for="ProcessedBy" />
+            <input type="hidden" asp-for="LoanNo" id="LoanNo" />
+            <input type="hidden" asp-for="MemberNo" id="MemberNo" />
+            <input type="hidden" asp-for="SharesCode" id="SharesCode" />
+            <input type="hidden" asp-for="AmountToOffset" id="AmountToOffset" />
+
+            <!-- ============================================================ -->
+            <!-- STEP 1 - SEARCH & SELECT MEMBER -->
+            <!-- ============================================================ -->
+            <div id="upperSection">
+                <div class="card bg-light mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">Step 1: Search &amp; Select Member</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <label class="fw-bold">Search Member</label>
+                                <div class="input-group">
+                                    <input type="text" id="searchInput" class="form-control"
+                                           placeholder="Search by Member Number, Name, ID Number, or Phone Number..." />
+                                    <button type="button" class="btn btn-secondary" onclick="clearSearch()">
+                                        <i class="bi bi-x-lg"></i> Clear
+                                    </button>
+                                </div>
+                                <small class="text-muted">Enter at least 3 characters to search</small>
+                            </div>
+                        </div>
+
+                        <div id="searchResults" style="display:none;">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover search-results-table">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Select</th>
+                                            <th>Member No</th>
+                                            <th>Full Name</th>
+                                            <th>ID Number</th>
+                                            <th>Phone Number</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="searchResultsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="searchLoading" style="display:none;" class="text-center p-3">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p>Searching for members...</p>
+                        </div>
+
+                        <div id="selectedMemberCard" style="display:none;" class="mt-3">
+                            <div class="alert alert-success selected-member-card">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        <strong>Selected Member:</strong>
+                                        <span id="selectedMemberName"></span>
+                                        <br />
+                                        <small>
+                                            <span id="selectedMemberNoDisplay"></span> |
+                                            ID: <span id="selectedMemberIdNo"></span> |
+                                            Phone: <span id="selectedMemberPhone"></span>
+                                        </small>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn btn-sm btn-primary me-1" onclick="loadMemberLoans()">
+                                            <i class="bi bi-search"></i> View Loans
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearSelectedMember()">
+                                            <i class="bi bi-arrow-left"></i> Change
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================ -->
+            <!-- LOWER SECTION - LOANS, SHARES, AMOUNT, PREVIEW -->
+            <!-- ============================================================ -->
+            <div id="lowerSection" class="d-none">
+
+                <div id="memberInfo" class="alert alert-info mb-3">
+                    <i class="bi bi-person-check-fill me-2"></i>
+                    <strong id="memberName"></strong>
+                    <div id="memberDetails" class="mt-2"></div>
+                </div>
+
+                <div id="loansTableContainer">
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h6 class="fw-bold mb-3">Active Loans Found</h6>
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="loansTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Action</th>
+                                            <th>Loan No</th>
+                                            <th>Type</th>
+                                            <th class="text-end">Principal</th>
+                                            <th class="text-end">Interest</th>
+                                            <th class="text-end">Penalty</th>
+                                            <th class="text-end">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="loansTableBody">
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted py-4">
+                                                <i class="bi bi-search me-2"></i>Search for a member to see loans
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="loanSummaryCard" class="card mb-3" style="display:none">
+                    <div class="card-header bg-primary text-white py-1"><small>Selected Loan</small></div>
+                    <div class="card-body py-2">
+                        <div class="row">
+                            <div class="col-md-4"><strong>Loan:</strong> <span id="displayLoanNo">-</span></div>
+                            <div class="col-md-4"><strong>Type:</strong> <span id="displayLoanType">-</span></div>
+                            <div class="col-md-4"><strong>Current Balance:</strong> <span id="displayCurrentBalance">-</span></div>
+                        </div>
+                        <div class="row mt-1">
+                            <div class="col-md-4">Principal: <span id="displayPrincipal">-</span></div>
+                            <div class="col-md-4">Interest: <span id="displayInterest">-</span></div>
+                            <div class="col-md-4">Penalty: <span id="displayPenalty">-</span></div>
+                        </div>
+                        <div class="alert alert-info py-1 mb-0 mt-2">
+                            <strong>Full Payoff:</strong> <span id="displayFullBalance">KES 0.00</span>
+                            <small class="d-block text-muted">Pay this amount to close the loan completely</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sharesSection" class="mb-3" style="display:none">
+                    <hr />
+                    <h6>Step 2: Select Share Type for Offset</h6>
+                    <div id="sharesEmptyMessage" class="alert alert-warning mb-0" style="display:none">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <span id="sharesEmptyText"></span>
+                    </div>
+                    <div class="row" id="sharesList"></div>
+                </div>
+
+                <div id="offsetAmountSection" style="display:none">
+                    <hr />
+                    <h6>Step 3: Enter Offset Amount</h6>
+
+                    <div class="card bg-light mb-2">
+                        <div class="card-body py-2">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <small class="text-muted">Monthly Due:</small>
+                                    <strong class="text-primary" id="displayMonthlyDue">KES 0.00</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">Full Loan Balance:</small>
+                                    <strong class="text-success" id="displayFullLoanBalance">KES 0.00</strong>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted">Your Savings (this share type):</small>
+                                    <strong class="text-info" id="displaySavings">KES 0.00</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="fw-bold">Amount to Offset (KES)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">KES</span>
+                                        <input type="number" id="offsetAmount" class="form-control"
+                                               step="0.01" min="0" placeholder="0.00" />
+                                        <button type="button" class="btn btn-outline-primary" id="monthlyDueBtn">Monthly Due</button>
+                                        <button type="button" class="btn btn-outline-success" id="fullBalanceBtn">Full Balance</button>
+                                        <button type="button" class="btn btn-outline-info" id="maxSavingsBtn">Max Savings</button>
+                                    </div>
+                                    <small class="text-muted" id="amountHint"></small>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="button" class="btn btn-outline-secondary w-100" onclick="calculateOffset()">
+                                        <i class="bi bi-calculator"></i> Recalculate
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="offsetPreview" class="mt-3" style="display:none">
+                    <div class="card bg-light">
+                        <div class="card-body py-2">
+                            <h6 class="mb-2">Offset Breakdown</h6>
+                            <div class="row">
+                                <div class="col-md-4">Penalty: <strong class="text-danger">KES <span id="allocatedPenalty">0.00</span></strong></div>
+                                <div class="col-md-4">Interest: <strong class="text-warning">KES <span id="allocatedInterest">0.00</span></strong></div>
+                                <div class="col-md-4">Principal: <strong class="text-success">KES <span id="allocatedPrincipal">0.00</span></strong></div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-4">Total: <strong>KES <span id="totalOffset">0.00</span></strong></div>
+                                <div class="col-md-4">Overpayment: <span class="text-info">KES <span id="overpayment">0.00</span></span></div>
+                                <div class="col-md-4">Balance After: <strong class="text-primary">KES <span id="balanceAfter">0.00</span></strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <hr />
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                    <i class="bi bi-piggy-bank"></i> Process Offset
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // ============================================================
+        // GLOBALS
+        // ============================================================
+        const companyCode = '@companyCode';
+        let selectedLoan = null;
+        let selectedShare = null;
+        let loansData = null;
+        let sharesData = null;
+        let currentMemberNo = null;
+        let selectedMemberData = null;
+        let searchTimeout = null;
+        let offsetPreviewData = null;
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function fmt(n) {
+            if (n === null || n === undefined || isNaN(n)) return '0.00';
+            return Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function show(id, display = 'block') {
+            const el = document.getElementById(id);
+            if (el) el.style.display = display;
+        }
+
+        function hide(id) {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        }
+
+        // ============================================================
+        // DOCUMENT READY
+        // ============================================================
+        $(document).ready(function () {
+
+            // Debounced search
+            $('#searchInput').on('input', function () {
+                clearTimeout(searchTimeout);
+                const term = $(this).val().trim();
+                if (term.length >= 3) {
+                    searchTimeout = setTimeout(searchMembers, 500);
+                } else if (term.length === 0) {
+                    clearSearch();
+                }
+            });
+
+            // Enter key
+            $('#searchInput').on('keypress', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchMembers();
+                }
+            });
+
+            // Live amount change → recalculate
+            $('#offsetAmount').on('input', function () {
+                const amount = parseFloat($(this).val()) || 0;
+                $('#AmountToOffset').val(amount);
+                if (amount > 0) {
+                    calculateOffset();
+                } else {
+                    resetPreview();
+                }
+            });
+
+            // Monthly Due button
+            $('#monthlyDueBtn').on('click', function () {
+                if (!selectedLoan || !selectedShare) return;
+                const amount = selectedLoan.monthlyDue;
+                $('#offsetAmount').val(amount.toFixed(2));
+                $('#AmountToOffset').val(amount.toFixed(2));
+                calculateOffset();
+            });
+
+            // Full Balance button
+            $('#fullBalanceBtn').on('click', function () {
+                if (!selectedLoan || !selectedShare) return;
+                const amount = selectedLoan.fullLoanBalance;
+                $('#offsetAmount').val(amount.toFixed(2));
+                $('#AmountToOffset').val(amount.toFixed(2));
+                calculateOffset();
+            });
+
+            // Max Savings button
+            $('#maxSavingsBtn').on('click', function () {
+                if (!selectedShare) return;
+                const amount = Number(selectedShare.availableAmount) || 0;
+                $('#offsetAmount').val(amount.toFixed(2));
+                $('#AmountToOffset').val(amount.toFixed(2));
+                calculateOffset();
+            });
+        });
+
+        // ============================================================
+        // SEARCH MEMBERS
+        // ============================================================
+        async function searchMembers() {
+            const term = document.getElementById('searchInput').value.trim();
+            if (term.length < 3) {
+                Swal.fire('Warning', 'Please enter at least 3 characters to search', 'warning');
+                return;
+            }
+
+            show('searchLoading');
+            hide('searchResults');
+            document.getElementById('searchResultsBody').innerHTML = '';
+
+            try {
+                const res = await fetch(`/api/Member/search?searchTerm=${encodeURIComponent(term)}`);
+                if (!res.ok) throw new Error('Search failed');
+
+                const data = await res.json();
+
+                if (data.success && data.data && data.data.length > 0) {
+                    displaySearchResults(data.data);
+                } else {
+                    document.getElementById('searchResultsBody').innerHTML =
+                        '<tr><td colspan="6" class="text-center text-warning">No members found matching your search</td></tr>';
+                    show('searchResults');
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('searchResultsBody').innerHTML =
+                    '<tr><td colspan="6" class="text-center text-danger">Error searching members. Please try again.</td></tr>';
+                show('searchResults');
+                Swal.fire('Error', 'Error searching members', 'error');
+            } finally {
+                hide('searchLoading');
+            }
+        }
+
+        // ============================================================
+        // DISPLAY SEARCH RESULTS
+        // ============================================================
+        function displaySearchResults(members) {
+            const tbody = document.getElementById('searchResultsBody');
+            tbody.innerHTML = '';
+
+            members.forEach(m => {
+                const badge = m.status == 1
+                    ? '<span class="badge bg-success">Active</span>'
+                    : '<span class="badge bg-danger">Inactive</span>';
+
+                const fullName = `${m.surname || ''} ${m.otherNames || ''}`.trim() || m.memberNo;
+                const phone = m.phoneNo || m.phone || 'N/A';
+
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-success btn-select-member"
+                                onclick="selectMember('${escapeHtml(m.memberNo)}')">
+                            <i class="bi bi-check-lg"></i> Select
+                        </button>
+                    </td>
+                    <td><strong>${escapeHtml(m.memberNo)}</strong></td>
+                    <td>${escapeHtml(fullName)}</td>
+                    <td>${escapeHtml(m.idno || 'N/A')}</td>
+                    <td>${escapeHtml(phone)}</td>
+                    <td>${badge}</td>
+                `;
+            });
+
+            show('searchResults');
+        }
+
+        // ============================================================
+        // SELECT MEMBER
+        // ============================================================
+        async function selectMember(memberNo) {
+            currentMemberNo = memberNo;
+            selectedLoan = null;
+            selectedShare = null;
+            loansData = null;
+            sharesData = null;
+            offsetPreviewData = null;
+
+            document.getElementById('selectedMemberNoDisplay').innerText = memberNo;
+            show('selectedMemberCard');
+            hide('searchResults');
+            document.getElementById('searchInput').value = '';
+
+            document.getElementById('lowerSection').classList.remove('d-none');
+
+            try {
+                const res = await fetch(`/api/Member/${encodeURIComponent(memberNo)}`);
+                const data = await res.json();
+
+                if (data.success && data.data) {
+                    selectedMemberData = data.data;
+                    const fullName = `${data.data.surname || ''} ${data.data.otherNames || ''}`.trim() || memberNo;
+                    document.getElementById('selectedMemberName').innerHTML = `<strong>${escapeHtml(fullName)}</strong>`;
+                    document.getElementById('selectedMemberIdNo').innerText = data.data.idno || 'N/A';
+                    document.getElementById('selectedMemberPhone').innerText = data.data.phoneNo || data.data.phone || 'N/A';
+                }
+
+                await loadMemberLoans();
+            } catch (err) {
+                console.error('Member fetch error:', err);
+                Swal.fire('Error', 'Error fetching member details', 'error');
+            }
+        }
+
+        // ============================================================
+        // LOAD MEMBER LOANS
+        // ============================================================
+        async function loadMemberLoans() {
+            if (!currentMemberNo) {
+                Swal.fire('Error', 'Please select a member first', 'error');
+                return;
+            }
+
+            document.getElementById('loansTableBody').innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading loans for member...</p>
+                    </td>
+                </tr>`;
+            show('loansTableContainer');
+
+            try {
+                const res = await fetch(`/LoanMvc/GetActiveLoans?companyCode=${encodeURIComponent(companyCode)}&memberNo=${encodeURIComponent(currentMemberNo)}`);
+                const data = await res.json();
+
+                if (data.success && data.loans && data.loans.length > 0) {
+                    loansData = data.loans;
+                    displayLoans(data);
+                    await loadShares(currentMemberNo);
+                } else {
+                    document.getElementById('loansTableBody').innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                <i class="bi bi-info-circle me-2"></i>No active loans found for this member
+                            </td>
+                        </tr>`;
+                    Swal.fire('Info', 'No active loans found for this member', 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loansTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center text-danger py-4">
+                            Error loading loans. Please try again.
+                        </td>
+                    </tr>`;
+                Swal.fire('Error', 'Error loading loans', 'error');
+            }
+        }
+
+        // ============================================================
+        // DISPLAY LOANS
+        // ============================================================
+        function displayLoans(data) {
+            const memberInfo = document.getElementById('memberInfo');
+            memberInfo.className = 'alert alert-success mb-3';
+            document.getElementById('memberName').innerHTML = `<strong>Member:</strong> ${escapeHtml(data.memberName || 'N/A')}`;
+            document.getElementById('memberDetails').innerHTML = `
+                <div class="row">
+                    <div class="col-md-3"><small><strong>Member No:</strong> ${escapeHtml(data.memberNo || 'N/A')}</small></div>
+                    <div class="col-md-3"><small><strong>ID No:</strong> ${escapeHtml(data.idNo || 'N/A')}</small></div>
+                    <div class="col-md-3"><small><strong>Phone:</strong> ${escapeHtml(data.phone || 'N/A')}</small></div>
+                    <div class="col-md-3"><small><strong>Active Loans:</strong> ${data.loans.length}</small></div>
+                </div>`;
+
+            let html = '';
+            data.loans.forEach((loan, index) => {
+                const total = Number(loan.outstandingPrincipal || 0)
+                            + Number(loan.outstandingInterest || 0)
+                            + Number(loan.outstandingPenalty || 0);
+                html += `
+                    <tr id="loanRow_${escapeHtml(loan.loanNo)}">
+                        <td>
+                            <button type="button" class="btn btn-sm btn-primary w-100"
+                                    onclick="selectLoan('${escapeHtml(loan.loanNo)}', ${index})">
+                                <i class="bi bi-check-lg me-1"></i> Select
+                            </button>
+                        </td>
+                        <td><strong>${escapeHtml(loan.loanNo)}</strong></td>
+                        <td>${escapeHtml(loan.loanType || 'N/A')}</td>
+                        <td class="text-end">${fmt(loan.outstandingPrincipal)}</td>
+                        <td class="text-end">${fmt(loan.outstandingInterest)}</td>
+                        <td class="text-end">${fmt(loan.outstandingPenalty)}</td>
+                        <td class="text-end fw-bold">${fmt(total)}</td>
+                    </tr>`;
+            });
+            document.getElementById('loansTableBody').innerHTML = html;
+        }
+
+        // ============================================================
+        // SELECT LOAN
+        // ============================================================
+        function selectLoan(loanNo, index) {
+            const loan = loansData[index];
+            if (!loan) return;
+
+            selectedLoan = {
+                loanNo: loan.loanNo,
+                loanType: loan.loanType,
+                outstandingPrincipal: Number(loan.outstandingPrincipal) || 0,
+                outstandingInterest: Number(loan.outstandingInterest) || 0,
+                outstandingPenalty: Number(loan.outstandingPenalty) || 0,
+                monthlyDue: (Number(loan.outstandingPrincipal) || 0)
+                          + (Number(loan.outstandingInterest) || 0)
+                          + (Number(loan.outstandingPenalty) || 0),
+                fullLoanBalance: (Number(loan.totalPrincipalBalance) || 0)
+                               + (Number(loan.totalInterestBalance) || 0)
+                               + (Number(loan.outstandingPenalty) || 0)
+            };
+
+            document.getElementById('LoanNo').value = selectedLoan.loanNo;
+            document.getElementById('MemberNo').value = currentMemberNo;
+
+            document.querySelectorAll('#loansTableBody tr').forEach(r => r.classList.remove('loan-row-selected'));
+            const row = document.getElementById(`loanRow_${loan.loanNo}`);
+            if (row) row.classList.add('loan-row-selected');
+
+            document.getElementById('displayLoanNo').innerText = selectedLoan.loanNo;
+            document.getElementById('displayLoanType').innerText = selectedLoan.loanType || 'N/A';
+            document.getElementById('displayCurrentBalance').innerText =
+                `KES ${fmt(selectedLoan.outstandingPrincipal + selectedLoan.outstandingInterest)}`;
+            document.getElementById('displayPrincipal').innerText = `KES ${fmt(selectedLoan.outstandingPrincipal)}`;
+            document.getElementById('displayInterest').innerText = `KES ${fmt(selectedLoan.outstandingInterest)}`;
+            document.getElementById('displayPenalty').innerText = `KES ${fmt(selectedLoan.outstandingPenalty)}`;
+            document.getElementById('displayMonthlyDue').innerText = `KES ${fmt(selectedLoan.monthlyDue)}`;
+            document.getElementById('displayFullLoanBalance').innerText = `KES ${fmt(selectedLoan.fullLoanBalance)}`;
+            document.getElementById('displayFullBalance').innerText = `KES ${fmt(selectedLoan.fullLoanBalance)}`;
+
+            show('loanSummaryCard');
+
+            // Reset share selection
+            selectedShare = null;
+            offsetPreviewData = null;
+            document.getElementById('SharesCode').value = '';
+            document.querySelectorAll('.share-card').forEach(c => c.classList.remove('selected'));
+            hide('offsetAmountSection');
+            hide('offsetPreview');
+            document.getElementById('submitBtn').disabled = true;
+
+            // Re-render shares
+            if (sharesData && sharesData.length > 0) {
+                displayShares(sharesData);
+            }
+        }
+
+        // ============================================================
+        // LOAD SHARES
+        // ============================================================
+        async function loadShares(memberNo) {
+            try {
+                const res = await fetch(`/LoanMvc/GetAvailableShares?memberNo=${encodeURIComponent(memberNo)}&companyCode=${encodeURIComponent(companyCode)}`);
+                const data = await res.json();
+
+                if (data.success && data.shares && data.shares.length > 0) {
+                    sharesData = data.shares;
+                    if (selectedLoan) {
+                        displayShares(data.shares);
+                    } else {
+                        show('sharesSection');
+                    }
+                } else {
+                    sharesData = [];
+                    hide('sharesSection');
+                    Swal.fire('Info', 'No available shares for offset', 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                hide('sharesSection');
+                Swal.fire('Error', 'Error loading shares', 'error');
+            }
+        }
+
+        // ============================================================
+        // DISPLAY SHARES
+        // ------------------------------------------------------------
+        // Rule: the ONLY limit for an offset is the member's savings
+        // (share.availableAmount). The loan balance does NOT cap the
+        // amount — if the savings exceed the loan, the server will
+        // post the excess as overpayment / credit.
+        // A share type is disabled ONLY if its availableAmount <= 0.
+        // ============================================================
+        function displayShares(shares) {
+            show('sharesSection');
+
+            const usable = shares.filter(s => (Number(s.availableAmount) || 0) > 0);
+
+            if (usable.length === 0) {
+                document.getElementById('sharesList').innerHTML = '';
+                document.getElementById('sharesEmptyText').innerHTML =
+                    `No share type has savings available for offset. ` +
+                    `Please make a deposit first.`;
+                show('sharesEmptyMessage');
+                return;
+            }
+
+            hide('sharesEmptyMessage');
+
+            let html = '';
+            shares.forEach(s => {
+                const avail = Number(s.availableAmount) || 0;
+                const isUsable = avail > 0;
+                const code = escapeHtml(s.sharesCode);
+
+                html += `
+                    <div class="col-md-4 mb-2">
+                        <div class="card share-card ${isUsable ? '' : 'disabled'}"
+                             data-code="${code}"
+                             ${isUsable ? `onclick="selectShare('${code}')"` : ''}
+                             title="${isUsable ? 'Click to use up to KES ' + fmt(avail) : 'No savings available'}">
+                            <div class="card-body py-2">
+                                <strong>${escapeHtml(s.sharesType)}</strong><br/>
+                                Available: <strong class="text-success">KES ${fmt(avail)}</strong><br/>
+                                <small>Min balance: KES ${fmt(s.minAmount || 0)}</small>
+                                ${isUsable
+                                    ? `<div class="text-muted small mt-1"><i class="bi bi-check-circle text-success"></i> You can offset up to KES ${fmt(avail)}</div>`
+                                    : `<div class="text-danger small mt-1"><i class="bi bi-x-circle"></i> No savings available</div>`}
+                            </div>
+                        </div>
+                    </div>`;
+            });
+
+            document.getElementById('sharesList').innerHTML = html;
+        }
+
+        // ============================================================
+        // SELECT SHARE
+        // ------------------------------------------------------------
+        // The only "max" that matters is the member's savings balance
+        // for that share type. The loan balance is NOT a cap.
+        // We do NOT set min/max attributes on the input at all —
+        // the user can type any positive amount ≤ savings.
+        // ============================================================
+        function selectShare(code) {
+            if (!selectedLoan) {
+                Swal.fire('Warning', 'Please select a loan first', 'warning');
+                return;
+            }
+
+            selectedShare = sharesData.find(s => s.sharesCode === code);
+            if (!selectedShare) return;
+
+            const savings = Number(selectedShare.availableAmount) || 0;
+            if (savings <= 0) {
+                Swal.fire('Cannot use this share type', 'No savings available for this share type.', 'error');
+                return;
+            }
+
+            document.getElementById('SharesCode').value = code;
+
+            document.querySelectorAll('.share-card').forEach(c => c.classList.remove('selected'));
+            const card = document.querySelector(`.share-card[data-code="${code}"]`);
+            if (card) card.classList.add('selected');
+
+            // Display savings in the info bar
+            document.getElementById('displaySavings').innerText = `KES ${fmt(savings)}`;
+
+            // Do NOT set min/max attributes — user is free to type any amount.
+            const amountInput = document.getElementById('offsetAmount');
+            amountInput.removeAttribute('min');
+            amountInput.removeAttribute('max');
+
+            document.getElementById('amountHint').innerHTML =
+                `You can offset any amount up to your savings: <strong>KES ${fmt(savings)}</strong>`;
+
+            // Enable the action buttons
+            document.getElementById('monthlyDueBtn').disabled = false;
+            document.getElementById('fullBalanceBtn').disabled = false;
+            document.getElementById('maxSavingsBtn').disabled = false;
+            document.getElementById('submitBtn').disabled = false;
+
+            // Default: monthly due, but never more than savings
+            let defaultAmount = Math.min(selectedLoan.monthlyDue, savings);
+            if (defaultAmount <= 0) defaultAmount = Math.min(savings, 1);
+
+            amountInput.value = defaultAmount.toFixed(2);
+            document.getElementById('AmountToOffset').value = defaultAmount.toFixed(2);
+
+            show('offsetAmountSection');
+            calculateOffset();
+        }
+
+        // ============================================================
+        // CALCULATE OFFSET (SERVER PREVIEW)
+        // ------------------------------------------------------------
+        // No clamping on the low end; the only hard check is that the
+        // amount does not exceed the member's savings for that share type.
+        // If the amount exceeds the loan balance, that's fine — the
+        // server will record the excess as overpayment.
+        // ============================================================
+        async function calculateOffset() {
+            if (!selectedLoan || !selectedShare) return;
+
+            const amountInput = document.getElementById('offsetAmount');
+            const amount = parseFloat(amountInput.value) || 0;
+
+            if (amount <= 0) {
+                resetPreview();
+                return;
+            }
+
+            const savings = Number(selectedShare.availableAmount) || 0;
+
+            if (amount > savings) {
+                Swal.fire(
+                    'Amount exceeds your savings',
+                    `You entered KES ${fmt(amount)} but your savings for this share type ` +
+                    `are only KES ${fmt(savings)}. Please enter a lower amount.`,
+                    'warning'
+                );
+                resetPreview();
+                return;
+            }
+
+            try {
+            const res = await fetch(
+                `/LoanMvc/CalculateOffset?loanNo=${encodeURIComponent(selectedLoan.loanNo)}` +
+                `&amount=${amount}` +
+                `&sharesCode=${encodeURIComponent(selectedShare.sharesCode)}` +
+                `&companyCode=${encodeURIComponent(companyCode)}`
+            );
+            const result = await res.json();
+
+            if (result.success && result.data) {
+                const d = result.data;
+                offsetPreviewData = d;
+
+                document.getElementById('allocatedPenalty').innerText = fmt(d.penaltyAllocated);
+                document.getElementById('allocatedInterest').innerText = fmt(d.interestAllocated);
+                document.getElementById('allocatedPrincipal').innerText = fmt(d.principalAllocated);
+                document.getElementById('totalOffset').innerText =
+                    fmt((d.penaltyAllocated || 0) + (d.interestAllocated || 0) + (d.principalAllocated || 0));
+                document.getElementById('overpayment').innerText = fmt(d.overpayment);
+                document.getElementById('balanceAfter').innerText = fmt(d.balanceAfter);
+
+                show('offsetPreview');
+            } else {
+                Swal.fire('Error', result.message || 'Unable to calculate offset preview', 'error');
+                resetPreview();
+            }
+            } catch (err) {
+                console.error('CalculateOffset error:', err);
+                Swal.fire('Error', 'Error calculating offset preview', 'error');
+                resetPreview();
+            }
+        }
+
+        // ============================================================
+        // RESET PREVIEW
+        // ============================================================
+        function resetPreview() {
+            offsetPreviewData = null;
+            document.getElementById('allocatedPenalty').innerText = '0.00';
+            document.getElementById('allocatedInterest').innerText = '0.00';
+            document.getElementById('allocatedPrincipal').innerText = '0.00';
+            document.getElementById('totalOffset').innerText = '0.00';
+            document.getElementById('overpayment').innerText = '0.00';
+            document.getElementById('balanceAfter').innerText =
+                selectedLoan ? fmt(selectedLoan.fullLoanBalance) : '0.00';
+            hide('offsetPreview');
+        }
+
+        // ============================================================
+        // CLEAR SELECTED MEMBER
+        // ============================================================
+        function clearSelectedMember() {
+            currentMemberNo = null;
+            selectedMemberData = null;
+            selectedLoan = null;
+            selectedShare = null;
+            loansData = null;
+            sharesData = null;
+            offsetPreviewData = null;
+
+            hide('selectedMemberCard');
+            document.getElementById('lowerSection').classList.add('d-none');
+
+            document.getElementById('loansTableBody').innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="bi bi-search me-2"></i>Search for a member to see loans
+                    </td>
+                </tr>`;
+
+            hide('loanSummaryCard');
+            hide('sharesSection');
+            hide('sharesEmptyMessage');
+            hide('offsetAmountSection');
+            hide('offsetPreview');
+
+            document.getElementById('sharesList').innerHTML = '';
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('monthlyDueBtn').disabled = true;
+            document.getElementById('fullBalanceBtn').disabled = true;
+            document.getElementById('maxSavingsBtn').disabled = true;
+            document.getElementById('offsetAmount').value = '';
+            document.getElementById('offsetAmount').removeAttribute('min');
+            document.getElementById('offsetAmount').removeAttribute('max');
+            document.getElementById('AmountToOffset').value = '';
+            document.getElementById('LoanNo').value = '';
+            document.getElementById('MemberNo').value = '';
+            document.getElementById('SharesCode').value = '';
+
+            document.querySelectorAll('.share-card').forEach(c => c.classList.remove('selected'));
+            document.querySelectorAll('#loansTableBody tr').forEach(r => r.classList.remove('loan-row-selected'));
+
+            resetPreview();
+        }
+
+        // ============================================================
+        // CLEAR SEARCH
+        // ============================================================
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            hide('searchResults');
+            document.getElementById('searchResultsBody').innerHTML = '';
+            clearSelectedMember();
+        }
+
+        // ============================================================
+        // RESET FORM
+        // ============================================================
+        function resetForm() {
+            clearSelectedMember();
+            clearSearch();
+            document.getElementById('searchInput').focus();
+        }
+
+        // ============================================================
+        // SUBMIT VALIDATION
+        // ------------------------------------------------------------
+        // Rules:
+        //   - Loan and share must be selected
+        //   - Amount must be > 0
+        //   - Amount must NOT exceed the member's savings for that share type
+        //   - The loan balance is NOT a cap on the offset amount
+        //   - A valid preview must have been computed
+        // ============================================================
+        $('#offsetForm').on('submit', function (e) {
+            const loanNo = document.getElementById('LoanNo').value;
+            const sharesCode = document.getElementById('SharesCode').value;
+            const amount = parseFloat(document.getElementById('offsetAmount').value) || 0;
+
+            document.getElementById('AmountToOffset').value = amount;
+
+            if (!loanNo) {
+                e.preventDefault();
+                Swal.fire('Error', 'Please select a loan to offset', 'error');
+                return false;
+            }
+
+            if (!sharesCode) {
+                e.preventDefault();
+                Swal.fire('Error', 'Please select a share type', 'error');
+                return false;
+            }
+
+            if (amount <= 0) {
+                e.preventDefault();
+                Swal.fire('Error', 'Please enter a valid offset amount', 'error');
+                return false;
+            }
+
+            if (!selectedLoan || !selectedShare) {
+                e.preventDefault();
+                Swal.fire('Error', 'Please select both a loan and a share type', 'error');
+                return false;
+            }
+
+            const savings = Number(selectedShare.availableAmount) || 0;
+
+            if (savings <= 0) {
+                e.preventDefault();
+                Swal.fire('Error', 'This share type has no savings available for offset', 'error');
+                return false;
+            }
+
+            if (amount > savings) {
+                e.preventDefault();
+                Swal.fire(
+                    'Error',
+                    `Amount KES ${fmt(amount)} exceeds your savings of KES ${fmt(savings)} for this share type`,
+                    'error'
+                );
+                return false;
+            }
+
+            if (!offsetPreviewData) {
+                e.preventDefault();
+                Swal.fire('Error', 'Please wait for the offset preview to calculate before submitting', 'error');
+                return false;
+            }
+
+            const principalAllocated = parseFloat(offsetPreviewData.principalAllocated) || 0;
+            const interestAllocated = parseFloat(offsetPreviewData.interestAllocated) || 0;
+            const penaltyAllocated = parseFloat(offsetPreviewData.penaltyAllocated) || 0;
+            const overpayment = parseFloat(offsetPreviewData.overpayment) || 0;
+            const balanceAfter = parseFloat(offsetPreviewData.balanceAfter) || 0;
+            const totalAllocated = principalAllocated + interestAllocated + penaltyAllocated;
+
+            let message = `Confirm offset details:\n\n`;
+            message += `Member: ${currentMemberNo}\n`;
+            message += `Loan: ${loanNo} (${selectedLoan.loanType})\n`;
+            message += `Share Type: ${selectedShare.sharesType}\n`;
+            message += `Amount: KES ${fmt(amount)}\n`;
+            message += `Your Savings: KES ${fmt(savings)}\n\n`;
+            message += `Breakdown:\n`;
+            message += `  Penalty:   KES ${fmt(penaltyAllocated)}\n`;
+            message += `  Interest:  KES ${fmt(interestAllocated)}\n`;
+            message += `  Principal: KES ${fmt(principalAllocated)}\n`;
+            message += `  Total:     KES ${fmt(totalAllocated)}\n`;
+
+            if (overpayment > 0.01) {
+                message += `\n⚠️ Overpayment: KES ${fmt(overpayment)}\n`;
+                message += `This excess will be applied to future installments / recorded as a credit.\n`;
+            }
+
+            message += `\nBalance After: KES ${fmt(balanceAfter)}\n\n`;
+            message += `This action cannot be undone.`;
+
+            const confirmed = window.confirm(message);
+
+            if (!confirmed) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Prevent double submission
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Processing...';
+
+            return true;
+        });
+    </script>
+}

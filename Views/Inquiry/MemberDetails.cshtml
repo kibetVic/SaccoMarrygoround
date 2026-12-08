@@ -1,0 +1,541 @@
+﻿@model SACCOBlockChainSystem.Models.DTOs.MemberInquiryResponseDTO
+
+@{
+    ViewData["Title"] = $"Member Details - {Model.MemberNo}";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .member-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+
+    .member-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: bold;
+        border: 3px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .stat-card {
+        border: none;
+        border-radius: 12px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        overflow: hidden;
+        position: relative;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card .stat-icon {
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            font-size: 5rem;
+            opacity: 0.15;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.85;
+        }
+
+    .info-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        transition: box-shadow 0.2s ease;
+    }
+
+        .info-card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .info-card .card-header {
+            background: transparent;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 1rem 1.25rem;
+        }
+
+            .info-card .card-header h5 {
+                font-weight: 600;
+                font-size: 0.95rem;
+                margin: 0;
+                color: #333;
+            }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.5rem 0;
+        border-bottom: 1px dashed #f0f0f0;
+    }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-row .label {
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+
+        .info-row .value {
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #333;
+            text-align: right;
+        }
+
+    .action-btn {
+        border-radius: 10px;
+        padding: 0.6rem 1.25rem;
+        font-weight: 500;
+        font-size: 0.85rem;
+        transition: all 0.2s ease;
+        border: none;
+    }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+    .share-table th {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        font-weight: 600;
+        border-top: none;
+    }
+
+    .share-table td {
+        font-size: 0.9rem;
+        vertical-align: middle;
+    }
+
+    .badge-status {
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+
+    /* TempData Alert Animations */
+    .alert-dismissible-custom {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        animation: slideDown 0.4s ease-out;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .alert-dismissible-custom::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+        }
+
+        .alert-dismissible-custom.alert-success::before {
+            background: #198754;
+        }
+
+        .alert-dismissible-custom.alert-danger::before {
+            background: #dc3545;
+        }
+
+        .alert-dismissible-custom.alert-info::before {
+            background: #0dcaf0;
+        }
+
+        .alert-dismissible-custom.alert-warning::before {
+            background: #ffc107;
+        }
+
+    @@keyframes slideDown {
+        from
+
+    {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    .alert-icon-wrapper {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .alert-success .alert-icon-wrapper {
+        background: rgba(25, 135, 84, 0.15);
+        color: #198754;
+    }
+
+    .alert-danger .alert-icon-wrapper {
+        background: rgba(220, 53, 69, 0.15);
+        color: #dc3545;
+    }
+
+    .alert-info .alert-icon-wrapper {
+        background: rgba(13, 202, 240, 0.15);
+        color: #0dcaf0;
+    }
+
+    .alert-warning .alert-icon-wrapper {
+        background: rgba(255, 193, 7, 0.15);
+        color: #997404;
+    }
+</style>
+
+<!-- ============================================================ -->
+<!-- TempData Alerts (Success / Error / Info / Warning)            -->
+<!-- ============================================================ -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible-custom alert-dismissible fade show d-flex align-items-center gap-3" role="alert">
+        <div class="alert-icon-wrapper">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+        </div>
+        <div class="flex-grow-1">
+            <strong class="d-block">Success</strong>
+            <span class="small">@TempData["Success"]</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible-custom alert-dismissible fade show d-flex align-items-center gap-3" role="alert">
+        <div class="alert-icon-wrapper">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        </div>
+        <div class="flex-grow-1">
+            <strong class="d-block">Error</strong>
+            <span class="small">@TempData["Error"]</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Info"] != null)
+{
+    <div class="alert alert-info alert-dismissible-custom alert-dismissible fade show d-flex align-items-center gap-3" role="alert">
+        <div class="alert-icon-wrapper">
+            <i class="bi bi-info-circle-fill fs-5"></i>
+        </div>
+        <div class="flex-grow-1">
+            <strong class="d-block">Information</strong>
+            <span class="small">@TempData["Info"]</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["Warning"] != null)
+{
+    <div class="alert alert-warning alert-dismissible-custom alert-dismissible fade show d-flex align-items-center gap-3" role="alert">
+        <div class="alert-icon-wrapper">
+            <i class="bi bi-exclamation-circle-fill fs-5"></i>
+        </div>
+        <div class="flex-grow-1">
+            <strong class="d-block">Warning</strong>
+            <span class="small">@TempData["Warning"]</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Action Buttons -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="@Url.Action("MemberInquiry")" class="btn btn-outline-secondary action-btn">
+        <i class="bi bi-arrow-left me-1"></i> Back to Search
+    </a>
+    <a href="@Url.Action("ShareInquiry", new { memberNo = Model.MemberNo })" class="btn btn-success action-btn">
+        <i class="bi bi-pie-chart me-1"></i> Share Details
+    </a>
+    <a href="@Url.Action("LoanInquiry", new { memberNo = Model.MemberNo })" class="btn btn-warning action-btn">
+        <i class="bi bi-cash-stack me-1"></i> Loan Details
+    </a>
+    <a href="@Url.Action("TransactionInquiry", new { memberNo = Model.MemberNo })" class="btn btn-info action-btn text-white">
+        <i class="bi bi-receipt me-1"></i> Transactions
+    </a>
+    <a href="@Url.Action("GuarantorLoans", new { memberNo = Model.MemberNo })" class="btn btn-primary action-btn">
+        <i class="bi bi-shield-check me-1"></i> Guarantor Loans
+    </a>
+</div>
+
+<!-- Financial Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card card bg-primary text-white h-100">
+            <div class="card-body p-3">
+                <div class="stat-value">@Model.TotalContributions.ToString("N2")</div>
+                <div class="stat-label">Total Contributions</div>
+                <i class="bi bi-cash-stack stat-icon"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card card bg-warning text-dark h-100">
+            <div class="card-body p-3">
+                <div class="stat-value">@Model.TotalLoanBalance.ToString("N2")</div>
+                <div class="stat-label">Loan Balance</div>
+                <i class="bi bi-currency-dollar stat-icon"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card card bg-danger text-white h-100">
+            <div class="card-body p-3">
+                <div class="stat-value">@Model.ActiveLoansCount</div>
+                <div class="stat-label">Active Loans</div>
+                <i class="bi bi-files stat-icon"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card card bg-secondary text-white h-100">
+            <div class="card-body p-3">
+                <div class="stat-value">@Model.TotalTransactions</div>
+                <div class="stat-label">Transactions</div>
+                <i class="bi bi-receipt stat-icon"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Details Row -->
+<div class="row g-3 mb-4">
+    <!-- Personal Details -->
+    <div class="col-lg-6">
+        <div class="info-card card h-100">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-person me-2 text-primary"></i>
+                <h5>Personal Information</h5>
+            </div>
+            <div class="card-body pt-2">
+                <div class="info-row">
+                    <span class="label">Member Number</span>
+                    <span class="value">@Model.MemberNo</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Full Name</span>
+                    <span class="value">@Model.FullName</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">ID Number</span>
+                    <span class="value">@(Model.IdNo ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Gender</span>
+                    <span class="value">@(Model.Gender ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Date of Birth</span>
+                    <span class="value">@(Model.DateOfBirth?.ToString("dd-MMM-yyyy") ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Age</span>
+                    <span class="value">@(Model.Age?.ToString() ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Phone</span>
+                    <span class="value">@(Model.PhoneNo ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Email</span>
+                    <span class="value">@(Model.Email ?? "N/A")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Membership Details -->
+    <div class="col-lg-6">
+        <div class="info-card card h-100">
+            <div class="card-header d-flex align-items-center">
+                <i class="bi bi-briefcase me-2 text-success"></i>
+                <h5>Membership Information</h5>
+            </div>
+            <div class="card-body pt-2">
+                <div class="info-row">
+                    <span class="label">Membership Type</span>
+                    <span class="value">@(Model.MembershipType ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Registration Type</span>
+                    <span class="value">@(Model.RegistrationType ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Date Joined</span>
+                    <span class="value">@(Model.DateJoined?.ToString("dd-MMM-yyyy") ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Employer</span>
+                    <span class="value">@(Model.Employer ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Department</span>
+                    <span class="value">@(Model.Department ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Station/County</span>
+                    <span class="value">@(Model.Station ?? "N/A")</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Status</span>
+                    <span class="value">
+                        @if (Model.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactive</span>
+                        }
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share Balances -->
+@if (Model.ShareBalances.Any())
+{
+    <div class="info-card card mb-4">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-pie-chart me-2 text-info"></i>
+                <h5>Share Balances by Type</h5>
+            </div>
+            <span class="badge bg-primary rounded-pill">
+                Total: @Model.ShareBalances.Sum(s => s.Balance).ToString("N2")
+            </span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table share-table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-3">Share Code</th>
+                            <th>Share Type</th>
+                            <th class="text-end pe-3">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var share in Model.ShareBalances.OrderByDescending(s => s.Balance))
+                        {
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="badge bg-light text-dark border">@share.SharesCode</span>
+                                </td>
+                                <td>@share.SharesType</td>
+                                <td class="text-end pe-3 fw-semibold">@share.Balance.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="bg-light">
+                        <tr>
+                            <th colspan="2" class="text-end ps-3">Total:</th>
+                            <th class="text-end pe-3 text-primary">@Model.ShareBalances.Sum(s => s.Balance).ToString("N2")</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Next of Keen -->
+@if (Model.NextOfKeens.Any())
+{
+    <div class="info-card card mb-4">
+        <div class="card-header d-flex align-items-center">
+            <i class="bi bi-people me-2 text-warning"></i>
+            <h5>Next of Keen</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table share-table table-hover mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-3">Full Name</th>
+                            <th>Relationship</th>
+                            <th>Phone</th>
+                            <th class="text-center">Primary</th>
+                            <th class="text-end pe-3">Benefit %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var nok in Model.NextOfKeens)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-medium">@nok.FullName</td>
+                                <td>@nok.Relationship</td>
+                                <td>@nok.PhoneNo</td>
+                                <td class="text-center">
+                                    @if (nok.IsPrimary)
+                                    {
+                                        <span class="badge bg-success">Yes</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">No</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3">@nok.BenefitPercentage.ToString("N1")%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Inquiry Audit -->
+<div class="text-muted small text-end mt-3">
+    <i class="bi bi-clock me-1"></i>
+    Inquired on @Model.InquiryTimestamp.ToString("dd-MMM-yyyy HH:mm:ss") by @(Model.InquiredBy ?? "System")
+</div>

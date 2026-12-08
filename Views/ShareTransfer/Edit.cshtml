@@ -1,0 +1,281 @@
+﻿@model SACCOBlockChainSystem.Models.DTOs.ShareTransferDTO
+@{
+    ViewData["Title"] = "Edit Share Transfer";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var shareTypes = ViewBag.ShareTypes as List<SACCOBlockChainSystem.Models.Sharetype>
+                     ?? new List<SACCOBlockChainSystem.Models.Sharetype>();
+    var transferNo = ViewBag.TransferNo as string;
+    var id = ViewContext.RouteData.Values["id"];
+}
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center">
+                <a asp-action="Details" asp-route-id="@id" class="btn btn-outline-secondary me-3">
+                    <i class="bi bi-arrow-left"></i> Back to Details
+                </a>
+                <h2 class="page-title mb-0">
+                    <i class="bi bi-pencil-square me-2"></i>Edit Share Transfer
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(transferNo))
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            Editing transfer <strong>@transferNo</strong> — changes are only allowed while the status is <strong>Pending</strong>.
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="Edit" asp-route-id="@id" method="post" id="transferForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="TransferNo" />
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:none"></div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-pencil-square me-2"></i>Edit Transfer Details
+                        </h5>
+                    </div>
+                    <div class="card-body">
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransferorMemberNo" class="form-label fw-bold">Transferor (Seller) *</label>
+                                <input asp-for="TransferorMemberNo" class="form-control" id="transferorInput" required />
+                                <span asp-validation-for="TransferorMemberNo" class="text-danger"></span>
+                                <small class="text-muted">Member number of the seller</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransfereeMemberNo" class="form-label fw-bold">Transferee (Buyer) *</label>
+                                <input asp-for="TransfereeMemberNo" class="form-control" id="transfereeInput" required />
+                                <span asp-validation-for="TransfereeMemberNo" class="text-danger"></span>
+                                <small class="text-muted">Member number of the buyer</small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="SharesCode" class="form-label fw-bold">Share Type *</label>
+                                <select asp-for="SharesCode" class="form-select" id="sharesCodeSelect" required>
+                                    <option value="">-- Select --</option>
+                                    @foreach (var st in shareTypes)
+                                    {
+                                        <option value="@st.SharesCode">@st.SharesType (@st.SharesCode)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="SharesCode" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="NumberOfShares" class="form-label fw-bold">Shares *</label>
+                                <input asp-for="NumberOfShares" type="number" step="1" min="1" class="form-control" id="numberOfShares" required />
+                                <small class="text-muted" id="availableShares"></small>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label asp-for="PricePerShare" class="form-label fw-bold">Price / Share *</label>
+                                <input asp-for="PricePerShare" type="number" step="0.01" min="0.01" class="form-control" id="pricePerShare" required />
+                            </div>
+                        </div>
+
+                        <!-- Manual charges -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="TransferFee" class="form-label fw-bold">Transfer Fee (KES)</label>
+                                <input asp-for="TransferFee" type="number" step="0.01" min="0" class="form-control" id="transferFeeInput" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="StampDuty" class="form-label fw-bold">Stamp Duty (KES)</label>
+                                <input asp-for="StampDuty" type="number" step="0.01" min="0" class="form-control" id="stampDutyInput" />
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="OtherCharges" class="form-label fw-bold">Other Charges (KES)</label>
+                                <input asp-for="OtherCharges" type="number" step="0.01" min="0" class="form-control" id="otherChargesInput" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransferDate" class="form-label fw-bold">Transfer Date *</label>
+                                <input asp-for="TransferDate" type="date" class="form-control" required />
+                                <span asp-validation-for="TransferDate" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="TransferType" class="form-label fw-bold">Transfer Type *</label>
+                                <select asp-for="TransferType" class="form-select" required>
+                                    <option value="Sale">Sale</option>
+                                    <option value="Gift">Gift</option>
+                                    <option value="Inheritance">Inheritance</option>
+                                    <option value="Transfer">Transfer</option>
+                                </select>
+                                <span asp-validation-for="TransferType" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PaymentMethod" class="form-label">Payment Method</label>
+                                <select asp-for="PaymentMethod" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    <option>Cash</option>
+                                    <option>Bank Transfer</option>
+                                    <option>Cheque</option>
+                                    <option>Mobile Money</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PaymentReference" class="form-label">Payment Reference</label>
+                                <input asp-for="PaymentReference" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Remarks" class="form-label">Remarks</label>
+                            <textarea asp-for="Remarks" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <!-- Summary -->
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="fw-bold">Summary</h6>
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr><td>Total Amount (Shares × Price):</td><td class="text-end"><strong id="totalAmount">KES 0.00</strong></td></tr>
+                                    <tr><td>Transfer Fee:</td><td class="text-end"><span id="transferFeeDisplay">KES 0.00</span></td></tr>
+                                    <tr><td>Stamp Duty:</td><td class="text-end"><span id="stampDutyDisplay">KES 0.00</span></td></tr>
+                                    <tr><td>Other Charges:</td><td class="text-end"><span id="otherChargesDisplay">KES 0.00</span></td></tr>
+                                    <tr><td><strong>Total Charges:</strong></td><td class="text-end text-danger"><strong id="totalChargesDisplay">KES 0.00</strong></td></tr>
+                                    <tr class="border-top"><td><strong>Net to Transferor:</strong></td><td class="text-end text-success"><strong id="netToTransferor">KES 0.00</strong></td></tr>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-info-circle me-2"></i>Editing Guidelines
+                        </h5>
+                    </div>
+                    <div class="card-body small">
+                        <ul class="mb-0">
+                            <li>Only <strong>Pending</strong> transfers can be edited.</li>
+                            <li>Changing shares or price recalculates the summary, but <strong>does not</strong> move any shares.</li>
+                            <li>Charges are entered manually — nothing is auto-computed.</li>
+                            <li>Once the transfer is approved and completed, no further edits are allowed.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr />
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-action="Details" asp-route-id="@id" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-2"></i>Save Changes
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(function () {
+            $(document).on('input',
+                '#numberOfShares, #pricePerShare, #transferFeeInput, #stampDutyInput, #otherChargesInput',
+                calculateTotals);
+            $('#sharesCodeSelect, #transferorInput').on('change blur', loadAvailableShares);
+
+            // initial calculation
+            calculateTotals();
+            loadAvailableShares();
+        });
+
+        async function loadAvailableShares() {
+            const m  = $('#transferorInput').val();
+            const sc = $('#sharesCodeSelect').val();
+            if (!m || !sc) return;
+            try {
+                const r = await fetch(`/ShareTransfer/GetMemberShares?memberNo=${encodeURIComponent(m)}&sharesCode=${encodeURIComponent(sc)}`);
+                const d = await r.json();
+                if (d.success) {
+                    $('#availableShares').text(`Available: ${d.balance.toLocaleString()}`);
+                    $('#numberOfShares').attr('max', d.balance);
+                }
+            } catch { /* ignore */ }
+        }
+
+        function calculateTotals() {
+            const n   = parseFloat($('#numberOfShares').val())   || 0;
+            const p   = parseFloat($('#pricePerShare').val())    || 0;
+            const fee = parseFloat($('#transferFeeInput').val()) || 0;
+            const sd  = parseFloat($('#stampDutyInput').val())   || 0;
+            const oc  = parseFloat($('#otherChargesInput').val())|| 0;
+
+            const total   = n * p;
+            const charges = fee + sd + oc;
+            const net     = total - charges;
+
+            const fmt = x => 'KES ' + x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            $('#totalAmount').text(fmt(total));
+            $('#transferFeeDisplay').text(fmt(fee));
+            $('#stampDutyDisplay').text(fmt(sd));
+            $('#otherChargesDisplay').text(fmt(oc));
+            $('#totalChargesDisplay').text(fmt(charges));
+            $('#netToTransferor').text(fmt(net));
+        }
+
+        $('#transferForm').on('submit', function (e) {
+            const t  = ($('#transferorInput').val() || '').trim();
+            const r  = ($('#transfereeInput').val() || '').trim();
+            const sc = $('#sharesCodeSelect').val();
+            const n  = parseFloat($('#numberOfShares').val()) || 0;
+            const p  = parseFloat($('#pricePerShare').val())  || 0;
+            const fee = parseFloat($('#transferFeeInput').val()) || 0;
+            const sd  = parseFloat($('#stampDutyInput').val())   || 0;
+            const oc  = parseFloat($('#otherChargesInput').val())|| 0;
+
+            if (!t) { e.preventDefault(); alert('Transferor is required.'); return false; }
+            if (!r) { e.preventDefault(); alert('Transferee is required.'); return false; }
+            if (t === r) { e.preventDefault(); alert('Transferor and Transferee must be different members.'); return false; }
+            if (!sc) { e.preventDefault(); alert('Share type is required.'); return false; }
+            if (n <= 0) { e.preventDefault(); alert('Number of shares must be greater than 0.'); return false; }
+            if (p <= 0) { e.preventDefault(); alert('Price per share must be greater than 0.'); return false; }
+
+            if (fee + sd + oc > n * p) {
+                e.preventDefault();
+                alert('Total charges cannot exceed the total amount.');
+                return false;
+            }
+
+            return confirm(
+                'Save changes to this transfer?\n\n' +
+                'Transferor: ' + t + '\n' +
+                'Transferee: ' + r + '\n' +
+                'Shares: ' + n + '\n' +
+                'Price/share: KES ' + p.toFixed(2) + '\n' +
+                'Charges: KES ' + (fee + sd + oc).toFixed(2) + '\n' +
+                'Net to Transferor: KES ' + ((n * p) - (fee + sd + oc)).toFixed(2)
+            );
+        });
+    </script>
+}
